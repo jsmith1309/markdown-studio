@@ -4,7 +4,7 @@ Markdown Studio is a Markdown editor with a live preview, a Clean tool and a Bea
 
 ## What it is
 
-- The whole tool is one file, `index.html`, about 1160 lines of vanilla HTML, CSS and JS. It has no build step.
+- The whole tool is one file, `index.html`, about 1350 lines of vanilla HTML, CSS and JS. It has no build step.
 - It runs from `file://` or from any static web server. To deploy it, copy the file to the server.
 - The owner asked for a colourful, modern look with a dark mode.
 
@@ -37,13 +37,23 @@ The header bar contains:
 - the Write / Split / Preview switch
 - Clean and Beautify
 - the Copy menu (Markdown, HTML, formatted text)
-- the File menu (Open, New, Load sample, Download .md, Download .html)
+- the File menu (Open files, New, Open the sample, Close this tab, Download .md, Download .html)
 - the Settings dialog
 - the theme toggle
 
+### Document tabs
+
+- A tab bar (`#tabs`, `role=tablist`) sits between the header and the panes. Added 2026-12-17.
+- Each tab owns its own `<textarea class="ed">`, created by `makeEd()`; inactive ones are `hidden`. This keeps native undo, cursor and scroll separate per document. The global `ed` is reassigned by `activate()`, so all editing code keeps using `ed`.
+- `addTab()`, `activate()`, `closeTab()`, `rename()` and `openFiles()` live under `/* ---------- tabs ---------- */`.
+- Open and drop accept several files; each opens in its own tab. A blank untitled tab is reused, and a file already open with identical text is just shown.
+- Closing a tab deletes its text from storage; the toast offers Undo. Closing the last tab leaves one blank tab.
+- Double-click a tab (or F2) to rename it; the name is used for downloads. Middle-click closes. Arrow keys, Home, End and Delete work in the tab list.
+- Beautify is cancelled if the user switches tab or edits while Prettier is loading.
+
 ### Editor and gutter
 
-- The editor is a `<textarea id="ed">` with a formatting toolbar (`#fmt`).
+- Each editor is a `<textarea class="ed">` with a formatting toolbar (`#fmt`).
 - Edits go through `document.execCommand('insertText')` so that native undo keeps working. `setRangeText` is the fallback.
 - A draggable gutter (`#gut`) sits between the editor and the preview. It also responds to arrow keys, and a double-click resets it.
 
@@ -73,7 +83,8 @@ The header bar contains:
 ### Sample, storage and dark mode
 
 - The sample document is in `<script type="text/markdown" id="sample">`. It includes a "messy section" for showing off Clean.
-- localStorage keys: `mdstudio:doc`, `mdstudio:prefs`, `mdstudio:name` and `color-scheme`. Keep these names so saved drafts survive a move to another host.
+- localStorage keys: `mdstudio:tabs` (JSON `{active, list:[{id,name}]}`), `mdstudio:doc:<id>` (one per tab), `mdstudio:prefs` and `color-scheme`. Keep these names so saved drafts survive a move to another host.
+- The pre-tabs keys `mdstudio:doc` and `mdstudio:name` are read once, when `mdstudio:tabs` is missing, to turn an old draft into the first tab. They are not written or deleted any more.
 - Dark mode works like this:
   - `<meta name="color-scheme">` is set by an inline script in `<head>` so the page does not flash the wrong theme.
   - Colours use `light-dark()`.
@@ -90,6 +101,7 @@ The header bar contains:
   - Ctrl+S downloads the .md file
   - Alt+Shift+C runs Clean
   - Alt+Shift+F runs Beautify
+  - Alt+Shift+N opens a new tab, Alt+Shift+W closes the current tab, Alt+Shift+Left/Right switch tabs
   - Esc closes menus
 
 ## Testing notes (Windows machine)
@@ -103,6 +115,7 @@ The header bar contains:
   - Clean fixed 11 issues on the sample, a second run changed nothing, and Undo restored the text.
   - Beautify through Prettier worked.
 - The change to the export CSS was not re-tested.
+- Tabs were tested on 2026-12-17 with a harness page that drives `index.html` in an iframe (23 checks: migration, new/switch/close/undo-close, per-tab undo, multi-file open, rename, reload restore, Clean). Run headless Chrome with `--virtual-time-budget=60000 --dump-dom`; in real time it stalls on the CDN loads.
 - Nothing has been tested in Safari or Firefox.
 - On Windows, `npx` can fail from Git Bash because its install path contains a space. Run it from PowerShell as `npx.cmd`.
 

@@ -35,7 +35,7 @@
 :root:has(> head > meta[name="color-scheme"][content="light"]){color-scheme:light}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--sans);display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden;-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--sans);display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;overflow:hidden;-webkit-font-smoothing:antialiased}
 body.dragging{user-select:none;cursor:col-resize}
 button,input,select,textarea{font:inherit;color:inherit}
 svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -88,6 +88,24 @@ details.menu{position:relative}
 #ol button[data-lv="3"]::before{background:var(--mint)}
 .empty{margin:8px 12px;color:var(--mute)}
 
+/* document tabs */
+.tabbar{display:flex;align-items:flex-end;gap:4px;padding:6px max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left));background:light-dark(#f1eee7,#0d0f13);border-bottom:1px solid var(--line)}
+.tabs{display:flex;align-items:flex-end;gap:3px;margin-bottom:-1px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;flex:0 1 auto}
+.tabs::-webkit-scrollbar{display:none}
+.tab{position:relative;display:flex;align-items:center;gap:2px;flex:none;max-width:260px;height:38px;padding:0 4px 0 14px;border:1px solid transparent;border-bottom:0;border-radius:10px 10px 0 0;color:var(--mute);font-size:14px;font-weight:500;white-space:nowrap;cursor:pointer;user-select:none}
+.tab:hover{background:var(--hover);color:var(--ink)}
+.tab[aria-selected=true]{background:var(--soft);border-color:var(--line);color:var(--ink);font-weight:600}
+.tab[aria-selected=true]::before{content:"";position:absolute;left:10px;right:10px;top:-1px;height:3px;border-radius:0 0 3px 3px;background:var(--blue)}
+.tab:focus-visible{outline-offset:-3px}
+.tname{overflow:hidden;text-overflow:ellipsis;padding:2px 4px;border-radius:5px}
+.tname[contenteditable]{overflow:visible;text-overflow:clip;cursor:text;background:var(--panel);outline:2px solid var(--blue);user-select:text}
+.tx,.tnew{display:grid;place-items:center;flex:none;border:0;background:none;color:inherit;cursor:pointer}
+.tx{width:28px;height:28px;border-radius:7px;opacity:.65}
+.tx svg.i{width:16px;height:16px}
+.tx:hover{opacity:1;background:var(--hover);color:var(--coral)}
+.tnew{width:36px;height:36px;margin-bottom:1px;border-radius:9px;color:var(--mute)}
+.tnew:hover{background:var(--hover);color:var(--blue)}
+
 /* panes */
 main{display:grid;grid-template-columns:minmax(0,var(--split,50%)) 10px minmax(0,1fr);min-height:0}
 main[data-view=edit],main[data-view=view]{grid-template-columns:minmax(0,1fr)}
@@ -101,10 +119,11 @@ main[data-view=edit] :is(.gut,.pv-pane),main[data-view=view] :is(.gut,.ed-pane){
 .tb:hover{background:var(--hover);color:var(--blue)}
 .tb i{font-family:Georgia,serif;font-size:18px}
 .sep{flex:none;width:1px;height:22px;background:var(--line);margin:0 5px}
-#ed{display:block;width:100%;height:100%;margin:0;resize:none;border:0;outline:0;padding:22px clamp(16px,3vw,36px) 30vh;background:var(--soft);color:var(--ink);font:15px/1.75 var(--mono);font-variant-ligatures:none;tab-size:4;caret-color:var(--coral);overflow:auto}
-#ed:focus-visible{outline:0;box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--blue) 55%,transparent)}
-#ed::placeholder{color:var(--mute)}
-#ed::selection{background:var(--sel)}
+textarea.ed{display:block;width:100%;height:100%;margin:0;resize:none;border:0;outline:0;padding:22px clamp(16px,3vw,36px) 30vh;background:var(--soft);color:var(--ink);font:15px/1.75 var(--mono);font-variant-ligatures:none;tab-size:4;caret-color:var(--coral);overflow:auto}
+textarea.ed[hidden]{display:none}
+textarea.ed:focus-visible{outline:0;box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--blue) 55%,transparent)}
+textarea.ed::placeholder{color:var(--mute)}
+textarea.ed::selection{background:var(--sel)}
 .gut{position:relative;cursor:col-resize;background:var(--soft);border-inline:1px solid var(--line);touch-action:none}
 .gut::before{content:"";position:absolute;inset:0 -6px;z-index:1}
 .gut::after{content:"";position:absolute;left:50%;top:50%;width:4px;height:48px;translate:-50% -50%;border-radius:4px;background:linear-gradient(var(--blue),var(--coral));transition:height .15s}
@@ -208,6 +227,7 @@ kbd{font:600 13px/1 var(--mono);padding:4px 7px;border-radius:6px;background:var
   <symbol id="i-sync" viewBox="0 0 24 24"><path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4"/></symbol>
   <symbol id="i-outline" viewBox="0 0 24 24"><path d="M4 6h16M8 12h12M12 18h8"/></symbol>
   <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
 </svg>
 
@@ -235,9 +255,10 @@ kbd{font:600 13px/1 var(--mono);padding:4px 7px;border-radius:6px;background:var
     <details class="menu">
       <summary class="btn ghost"><svg class="i" aria-hidden="true"><use href="#i-file"/></svg><span class="lbl">File</span><svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
       <div class="pop">
-        <button type="button" data-file="open"><svg class="i" aria-hidden="true"><use href="#i-open"/></svg>Open a file…</button>
-        <button type="button" data-file="new"><svg class="i" aria-hidden="true"><use href="#i-new"/></svg>New document</button>
-        <button type="button" data-file="sample"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg>Load the sample</button>
+        <button type="button" data-file="open"><svg class="i" aria-hidden="true"><use href="#i-open"/></svg>Open files…</button>
+        <button type="button" data-file="new"><svg class="i" aria-hidden="true"><use href="#i-new"/></svg>New document<span class="k">Alt+Shift+N</span></button>
+        <button type="button" data-file="sample"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg>Open the sample</button>
+        <button type="button" data-file="close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg>Close this tab<span class="k">Alt+Shift+W</span></button>
         <hr>
         <button type="button" data-file="md"><svg class="i" aria-hidden="true"><use href="#i-dl"/></svg>Download .md<span class="k mod-k">Ctrl+S</span></button>
         <button type="button" data-file="html"><svg class="i" aria-hidden="true"><use href="#i-dl"/></svg>Download .html</button>
@@ -250,6 +271,11 @@ kbd{font:600 13px/1 var(--mono);padding:4px 7px;border-radius:6px;background:var
     </button>
   </div>
 </header>
+
+<div class="tabbar">
+  <div class="tabs" id="tabs" role="tablist" aria-label="Open documents"></div>
+  <button type="button" class="tnew" id="b-newtab" aria-label="New document" title="New document (Alt+Shift+N)"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button>
+</div>
 
 <main id="main" data-view="split">
   <section class="pane ed-pane" aria-label="Markdown editor">
@@ -277,7 +303,6 @@ kbd{font:600 13px/1 var(--mono);padding:4px 7px;border-radius:6px;background:var
         <button type="button" class="tb" data-act="hr" aria-label="Divider" title="Divider"><svg class="i" aria-hidden="true"><use href="#i-hr"/></svg></button>
       </div>
     </div>
-    <textarea id="ed" aria-label="Markdown source" placeholder="Write or paste Markdown here, or drop a .md file anywhere on the page." autocapitalize="off" autocomplete="off"></textarea>
   </section>
   <div class="gut" id="gut" role="separator" aria-orientation="vertical" aria-label="Resize the panes" aria-valuemin="20" aria-valuemax="80" aria-valuenow="50" tabindex="0" title="Drag to resize; double-click to reset"></div>
   <section class="pane pv-pane" aria-label="Preview">
@@ -312,8 +337,8 @@ kbd{font:600 13px/1 var(--mono);padding:4px 7px;border-radius:6px;background:var
 </footer>
 
 <div class="toast" id="toast" role="status"></div>
-<div class="drop" id="drop" hidden>Drop a Markdown file to open it</div>
-<input type="file" id="file" accept=".md,.markdown,.mdown,.mkd,.txt,text/markdown,text/plain" hidden>
+<div class="drop" id="drop" hidden>Drop Markdown files to open each in its own tab</div>
+<input type="file" id="file" multiple accept=".md,.markdown,.mdown,.mkd,.txt,text/markdown,text/plain" hidden>
 
 <dialog id="dlg" aria-labelledby="dlg-t">
   <div class="dl">
@@ -347,6 +372,10 @@ kbd{font:600 13px/1 var(--mono);padding:4px 7px;border-radius:6px;background:var
           <dt><kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>C</kbd></dt><dd>Clean</dd>
           <dt><kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>F</kbd></dt><dd>Beautify</dd>
           <dt><kbd class="mod">Ctrl</kbd> <kbd>S</kbd></dt><dd>Download as .md</dd>
+          <dt><kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>N</kbd></dt><dd>New document in a new tab</dd>
+          <dt><kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>W</kbd></dt><dd>Close the current tab</dd>
+          <dt><kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>←</kbd> / <kbd>→</kbd></dt><dd>Previous or next tab</dd>
+          <dt>Double-click a tab</dt><dd>Rename it</dd>
         </dl>
       </section>
     </div>
@@ -501,13 +530,15 @@ Clean turns the line above into a normal `##` heading.
 <script>
 {
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
-const ed=$('#ed'), main=$('#main'), gut=$('#gut'), pvw=$('#pvw'), host=$('#pv'), T=$('#toast'), dlg=$('#dlg');
+let ed=null;
+const main=$('#main'), gut=$('#gut'), pvw=$('#pvw'), host=$('#pv'), T=$('#toast'), dlg=$('#dlg');
 const store={
   get:k=>{try{return localStorage.getItem(k)}catch{return null}},
   set:(k,v)=>{try{localStorage.setItem(k,v);return true}catch{return false}},
   del:k=>{try{localStorage.removeItem(k)}catch{}}
 };
-const K={doc:'mdstudio:doc',prefs:'mdstudio:prefs',name:'mdstudio:name'};
+const K={doc:'mdstudio:doc',prefs:'mdstudio:prefs',name:'mdstudio:name',tabs:'mdstudio:tabs'};
+const docKey=id=>K.doc+':'+id;
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
 
 /*CLEAN-START*/
@@ -747,7 +778,8 @@ function outline(){
   }
 }
 function persist(){
-  $('#s-saved').textContent=store.set(K.doc,ed.value)?'Saved in this browser':'Not saved: browser storage is off';
+  if(!cur) return;
+  $('#s-saved').textContent=store.set(docKey(cur.id),ed.value)?'Saved in this browser':'Not saved: browser storage is off';
 }
 
 art.addEventListener('click',e=>{
@@ -919,7 +951,7 @@ function exportFragment(){
   return c.innerHTML.trim();
 }
 const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function docTitle(){return art.querySelector('h1')?.textContent.trim()||fileName.replace(/\.[^.]+$/,'')||'Document'}
+function docTitle(){return art.querySelector('h1')?.textContent.trim()||cur.name.replace(/\.[^.]+$/,'')||'Document'}
 function exportDoc(){
   const css=PCSS.replace(/:host\(([^)]*)\)/g,':root$1').replace(/:host/g,':root');
   return `<!DOCTYPE html>
@@ -952,10 +984,136 @@ async function copyAs(kind){
     toast('Formatted text copied: paste it into an email or a document');
   }catch{toast('This browser blocked formatted copy. Try Copy HTML instead.')}
 }
-let fileName=store.get(K.name)||'untitled.md';
-function setName(n){fileName=n;store.set(K.name,n);$('#s-file').textContent=n}
+/* ---------- tabs ---------- */
+const tabsEl=$('#tabs'), edPane=$('.ed-pane');
+const tabs=[];let cur=null;
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function saveTabs(){store.set(K.tabs,JSON.stringify({active:cur?.id,list:tabs.map(t=>({id:t.id,name:t.name}))}))}
+function untitled(){
+  const used=new Set(tabs.map(t=>t.name));
+  for(let i=1;;i++){const n=i===1?'untitled.md':`untitled-${i}.md`;if(!used.has(n))return n}
+}
+function makeEd(id,text){
+  const t=document.createElement('textarea');
+  t.className='ed';t.id='ed-'+id;t.hidden=true;
+  t.setAttribute('aria-label','Markdown source');
+  t.placeholder='Write or paste Markdown here, or drop .md files anywhere on the page.';
+  t.setAttribute('autocapitalize','off');t.autocomplete='off';t.spellcheck=P.spell;
+  t.value=text;
+  t.addEventListener('keydown',edKeys);
+  t.addEventListener('input',()=>{queue();pos()});
+  for(const ev of ['keyup','click','select','focus']) t.addEventListener(ev,pos);
+  t.addEventListener('scroll',()=>{if(t===ed)syncFrom(t,pvw)},{passive:true});
+  edPane.append(t);
+  return t;
+}
+function addTab(name,text,o={}){
+  const id=o.id||newId();
+  const b=document.createElement('div');
+  b.className='tab';b.id='tab-'+id;b.setAttribute('role','tab');b.setAttribute('aria-controls','ed-'+id);b.tabIndex=-1;
+  const n=document.createElement('span');n.className='tname';
+  const x=document.createElement('button');x.type='button';x.className='tx';x.tabIndex=-1;x.title='Close (Alt+Shift+W)';
+  x.innerHTML='<svg class="i" aria-hidden="true"><use href="#i-x"/></svg>';
+  b.append(n,x);
+  const tab={id,name,el:makeEd(id,text),btn:b,scroll:0,pscroll:0};
+  const at=o.at??tabs.length;
+  tabs.splice(at,0,tab);
+  tabsEl.insertBefore(b,tabsEl.children[at]||null);
+  label(tab);
+  if(o.activate!==false) activate(tab);else saveTabs();
+  return tab;
+}
+function label(tab){
+  tab.btn.querySelector('.tname').textContent=tab.name;tab.btn.title=tab.name;
+  tab.btn.querySelector('.tx').setAttribute('aria-label','Close '+tab.name);
+  if(tab===cur) $('#s-file').textContent=tab.name;
+}
+function activate(tab,focus){
+  if(!tab) return;
+  if(cur!==tab){
+    if(cur){cur.scroll=ed.scrollTop;cur.pscroll=pvw.scrollTop;store.set(docKey(cur.id),ed.value);ed.hidden=true}
+    cur=tab;ed=tab.el;ed.hidden=false;
+    T.classList.remove('show');closeMenus();
+    for(const t of tabs){t.btn.setAttribute('aria-selected',String(t===tab));t.btn.tabIndex=t===tab?0:-1}
+    $('#s-file').textContent=tab.name;
+    hush();render();
+    ed.scrollTop=tab.scroll;pvw.scrollTop=tab.pscroll;
+    pos();saveTabs();
+    tab.btn.scrollIntoView({block:'nearest',inline:'nearest'});
+  }
+  if(focus==='tab') tab.btn.focus();
+  else if(focus&&main.dataset.view!=='view') ed.focus({preventScroll:true});
+}
+function closeTab(tab=cur,quietly){
+  const i=tabs.indexOf(tab);if(i<0) return;
+  const text=tab.el.value, wasCur=tab===cur;
+  tabs.splice(i,1);tab.btn.remove();tab.el.remove();store.del(docKey(tab.id));
+  if(wasCur){cur=null;ed=null}
+  if(!tabs.length) addTab(untitled(),'');
+  else if(wasCur) activate(tabs[Math.min(i,tabs.length-1)]);
+  saveTabs();
+  if(!quietly&&text.trim()) toast('Closed '+tab.name,{label:'Undo',run:()=>{
+    const blank=tabs.length===1&&!tabs[0].el.value&&tabs[0];
+    addTab(tab.name,text,{at:Math.min(i,tabs.length)});
+    if(blank) closeTab(blank,true);
+  }});
+}
+function setName(n){
+  n=n.trim();if(!n) return;
+  cur.name=n;label(cur);saveTabs();
+}
+function rename(tab){
+  const n=tab.btn.querySelector('.tname');
+  if(n.isContentEditable) return;
+  activate(tab);
+  try{n.contentEditable='plaintext-only'}catch{n.contentEditable='true'}
+  n.spellcheck=false;n.focus();
+  getSelection().selectAllChildren(n);
+  const done=keep=>{
+    n.removeEventListener('blur',blur);n.removeEventListener('keydown',key);
+    n.removeAttribute('contenteditable');
+    const v=n.textContent.replace(/\s+/g,' ').trim();
+    if(keep&&v){tab.name=v;saveTabs()}
+    label(tab);tab.btn.focus();
+  };
+  const blur=()=>done(true);
+  const key=e=>{
+    e.stopPropagation();
+    if(e.key==='Enter'){e.preventDefault();done(true)}
+    else if(e.key==='Escape'){e.preventDefault();done(false)}
+  };
+  n.addEventListener('blur',blur);n.addEventListener('keydown',key);
+}
+const step=d=>activate(tabs[(tabs.indexOf(cur)+d+tabs.length)%tabs.length]);
+tabsEl.addEventListener('click',e=>{
+  const b=e.target.closest('.tab');if(!b) return;
+  const tab=tabs.find(t=>t.btn===b);
+  if(e.target.closest('.tx')){closeTab(tab);return}
+  if(!b.querySelector('[contenteditable]')) activate(tab,true);
+});
+tabsEl.addEventListener('mousedown',e=>{if(e.button===1&&e.target.closest('.tab'))e.preventDefault()});
+tabsEl.addEventListener('auxclick',e=>{
+  const b=e.button===1&&e.target.closest('.tab');
+  if(b){e.preventDefault();closeTab(tabs.find(t=>t.btn===b))}
+});
+tabsEl.addEventListener('dblclick',e=>{
+  const b=e.target.closest('.tab');
+  if(b&&!e.target.closest('.tx')) rename(tabs.find(t=>t.btn===b));
+});
+tabsEl.addEventListener('keydown',e=>{
+  const b=e.target.closest('.tab');if(!b||e.target.isContentEditable) return;
+  const i=tabs.findIndex(t=>t.btn===b);
+  const go={ArrowLeft:i-1,ArrowRight:i+1,Home:0,End:tabs.length-1}[e.key];
+  if(go!==undefined){e.preventDefault();activate(tabs[(go+tabs.length)%tabs.length],'tab')}
+  else if(e.key==='Delete'){e.preventDefault();closeTab(tabs[i]);cur.btn.focus()}
+  else if(e.key==='F2'){e.preventDefault();rename(tabs[i])}
+  else if(e.key==='Enter'||e.key===' '){e.preventDefault();activate(tabs[i],true)}
+});
+$('#b-newtab').addEventListener('click',()=>addTab(untitled(),'')&&activate(cur,true));
+
+/* ---------- files ---------- */
 function baseName(){
-  if(fileName&&fileName!=='untitled.md') return fileName.replace(/\.[^.]+$/,'');
+  if(cur.name&&!/^untitled(-\d+)?\.md$/.test(cur.name)) return cur.name.replace(/\.[^.]+$/,'');
   const h=art.querySelector('h1');return (h&&slug(h.textContent).slice(0,60))||'document';
 }
 function download(kind){
@@ -966,18 +1124,30 @@ function download(kind){
   setTimeout(()=>URL.revokeObjectURL(url),4000);
   toast('Downloaded '+name);
 }
-async function openFile(f){
-  if(f.size>8e6){toast('That file is over 8 MB, too big to open here');return}
-  let t;try{t=await f.text()}catch{toast('Could not read that file');return}
-  const prev=ed.value, prevName=fileName;
-  replaceAll(t);setName(f.name);
-  toast('Opened '+f.name,{label:'Undo',run:()=>{replaceAll(prev);setName(prevName)}});
+// Open each file in its own tab. A blank untitled tab is reused, and a file that is already open unchanged is just shown.
+async function openFiles(files){
+  const opened=[], skipped=[];let last=null;
+  for(const f of files){
+    if(f.size>8e6){skipped.push(f.name+' is over 8 MB');continue}
+    let t;try{t=await f.text()}catch{skipped.push('could not read '+f.name);continue}
+    const same=tabs.find(x=>x.name===f.name&&x.el.value===t);
+    if(same){last=same;opened.push(f.name);continue}
+    const blank=cur&&!cur.el.value&&/^untitled(-\d+)?\.md$/.test(cur.name)?cur:null;
+    if(blank){blank.el.value=t;blank.name=f.name;label(blank);hush();render();saveTabs();last=blank}
+    else last=addTab(f.name,t,{activate:false});
+    opened.push(f.name);
+  }
+  if(last) activate(last);
+  const msg=opened.length===1?'Opened '+opened[0]:opened.length?`Opened ${opened.length} files`:'';
+  if(skipped.length) toast((msg?msg+'. ':'')+'Skipped: '+skipped.join(', '));
+  else if(msg) toast(msg);
 }
 const SAMPLE=$('#sample').textContent.replace(/^\n/,'');
 function fileAction(k){
   if(k==='open') $('#file').click();
-  else if(k==='new'){const prev=ed.value, prevName=fileName;replaceAll('');setName('untitled.md');ed.focus();toast('New document',{label:'Undo',run:()=>{replaceAll(prev);setName(prevName)}})}
-  else if(k==='sample'){const prev=ed.value;replaceAll(SAMPLE);toast('Sample loaded',{label:'Undo',run:()=>replaceAll(prev)})}
+  else if(k==='new') activate(addTab(untitled(),''),true);
+  else if(k==='close') closeTab();
+  else if(k==='sample') activate(tabs.find(t=>t.name==='sample.md'&&t.el.value===SAMPLE)||addTab('sample.md',SAMPLE));
   else download(k);
 }
 
@@ -1000,16 +1170,18 @@ const prettierReady=()=>pp??=(window.prettier&&window.prettierPlugins?.markdown?
 let busy=false;
 async function beautify(){
   if(busy) return;busy=true;
-  const prev=ed.value, {out,n}=clean(prev,P.rules);
+  const prev=ed.value, {out,n}=clean(prev,P.rules), tab=cur;
   const slow=setTimeout(()=>toast('Loading the formatter…'),300);
   try{
     await prettierReady();
     const f=await prettier.format(out,{parser:'markdown',plugins:[prettierPlugins.markdown],proseWrap:P.wrap,printWidth:P.width});
     clearTimeout(slow);
+    if(cur!==tab||ed.value!==prev){toast('Beautify was cancelled because the document changed');return}
     if(f===prev){toast('Already beautiful: nothing to change')}
     else{replaceAll(f);const s=summary(n);toast(s?'Beautified. '+s:'Beautified',{label:'Undo',run:()=>replaceAll(prev)})}
   }catch{
     clearTimeout(slow);
+    if(cur!==tab||ed.value!==prev) return;
     if(out!==prev){replaceAll(out);toast('The formatter could not load (offline?), so the text was only cleaned',{label:'Undo',run:()=>replaceAll(prev)})}
     else toast('The formatter could not load. Check your connection and try again.');
   }finally{busy=false}
@@ -1042,15 +1214,15 @@ gut.addEventListener('keydown',e=>{
 });
 
 let quiet=null, quietT=0;
-function follow(a,b){
-  a.addEventListener('scroll',()=>{
-    if(!P.sync||main.dataset.view!=='split'||quiet===a) return;
-    const r=a.scrollTop/Math.max(1,a.scrollHeight-a.clientHeight);
-    quiet=b;b.scrollTop=r*(b.scrollHeight-b.clientHeight);
-    clearTimeout(quietT);quietT=setTimeout(()=>{quiet=null},80);
-  },{passive:true});
+function syncFrom(a,b){
+  if(!P.sync||main.dataset.view!=='split'||quiet===a||quiet===true) return;
+  const r=a.scrollTop/Math.max(1,a.scrollHeight-a.clientHeight);
+  quiet=b;b.scrollTop=r*(b.scrollHeight-b.clientHeight);
+  clearTimeout(quietT);quietT=setTimeout(()=>{quiet=null},80);
 }
-follow(ed,pvw);follow(pvw,ed);
+// Pause scroll syncing while a tab switch restores both scroll positions.
+function hush(){quiet=true;clearTimeout(quietT);quietT=setTimeout(()=>{quiet=null},80)}
+pvw.addEventListener('scroll',()=>syncFrom(pvw,ed),{passive:true});
 
 /* ---------- menus, dialog, theme ---------- */
 const closeMenus=keep=>{for(const d of $$('details.menu[open]')) if(d!==keep) d.open=false};
@@ -1068,7 +1240,7 @@ $('#b-clean').addEventListener('click',runClean);
 $('#b-beaut').addEventListener('click',beautify);
 $('#b-sync').addEventListener('click',e=>{P.sync=!P.sync;e.currentTarget.setAttribute('aria-pressed',String(P.sync));savePrefs()});
 for(const r of $$('input[name=pal]')) r.addEventListener('change',()=>{P.pal=r.value;host.dataset.pal=P.pal;savePrefs()});
-$('#file').addEventListener('change',e=>{const f=e.target.files[0];if(f)openFile(f);e.target.value=''});
+$('#file').addEventListener('change',e=>{const f=[...e.target.files];if(f.length)openFiles(f);e.target.value=''});
 
 const meta=$('meta[name="color-scheme"]'), mq=matchMedia('(prefers-color-scheme: dark)');
 $('#b-theme').addEventListener('click',()=>{
@@ -1092,7 +1264,7 @@ $('#dlg-x').addEventListener('click',()=>dlg.close());
 dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
 dlg.addEventListener('close',savePrefs);
 $('#o-breaks').addEventListener('change',e=>{P.breaks=e.target.checked;render()});
-$('#o-spell').addEventListener('change',e=>{P.spell=e.target.checked;ed.spellcheck=P.spell});
+$('#o-spell').addEventListener('change',e=>{P.spell=e.target.checked;for(const t of tabs)t.el.spellcheck=P.spell});
 oSize.addEventListener('input',()=>{P.size=+oSize.value;oSizeV.textContent=P.size+' px';host.style.setProperty('--pv-size',P.size+'px')});
 $('#o-wrap').addEventListener('change',e=>{P.wrap=e.target.value});
 $('#o-width').addEventListener('change',e=>{P.width=clamp(e.target.value,40,200,80);e.target.value=P.width});
@@ -1109,7 +1281,7 @@ if(/Mac|iPhone|iPad/.test(navigator.userAgent)){for(const k of $$('.mod'))k.text
 
 /* ---------- keyboard ---------- */
 let tabOut=false;
-ed.addEventListener('keydown',e=>{
+function edKeys(e){
   const mod=e.ctrlKey||e.metaKey;
   if(e.key==='Escape'){tabOut=true;return}
   if(e.key!=='Tab') tabOut=false;
@@ -1119,16 +1291,17 @@ ed.addEventListener('keydown',e=>{
   }
   if(e.key==='Tab'&&!tabOut&&!mod&&!e.altKey){e.preventDefault();indent(e.shiftKey);return}
   if(e.key==='Enter'&&!mod&&!e.shiftKey&&!e.altKey&&!e.isComposing&&continueList()) e.preventDefault();
-});
+}
 document.addEventListener('keydown',e=>{
   const mod=e.ctrlKey||e.metaKey;
   if(mod&&!e.shiftKey&&!e.altKey&&e.key.toLowerCase()==='s'){e.preventDefault();download('md')}
   else if(e.altKey&&e.shiftKey&&e.code==='KeyF'){e.preventDefault();beautify()}
   else if(e.altKey&&e.shiftKey&&e.code==='KeyC'){e.preventDefault();runClean()}
+  else if(e.altKey&&e.shiftKey&&e.code==='KeyN'){e.preventDefault();fileAction('new')}
+  else if(e.altKey&&e.shiftKey&&e.code==='KeyW'){e.preventDefault();closeTab()}
+  else if(e.altKey&&e.shiftKey&&(e.key==='ArrowLeft'||e.key==='ArrowRight')&&!e.target.closest?.('.tabs')){e.preventDefault();step(e.key==='ArrowLeft'?-1:1);ed.focus({preventScroll:true})}
   else if(e.key==='Escape'){const d=document.querySelector('details.menu[open]');if(d){d.open=false;d.querySelector('summary').focus()}}
 });
-ed.addEventListener('input',()=>{queue();pos()});
-for(const ev of ['keyup','click','select','focus']) ed.addEventListener(ev,pos);
 
 /* ---------- drag and drop ---------- */
 const drop=$('#drop');let dragN=0;
@@ -1139,21 +1312,29 @@ addEventListener('dragover',e=>{if(hasFiles(e))e.preventDefault()});
 addEventListener('drop',e=>{
   if(!hasFiles(e)) return;
   e.preventDefault();dragN=0;drop.hidden=true;
-  const f=e.dataTransfer.files[0];if(f)openFile(f);
+  const f=[...e.dataTransfer.files];if(f.length)openFiles(f);
 });
 
 /* ---------- start ---------- */
-const saved=store.get(K.doc);
-ed.value=saved??SAMPLE;
-ed.spellcheck=P.spell;
-setName(fileName);
 setSplit(P.split);
 host.dataset.pal=P.pal;
 host.style.setProperty('--pv-size',P.size+'px');
 $('#b-sync').setAttribute('aria-pressed',String(P.sync));
 const pr=$(`input[name=pal][value="${P.pal}"]`);if(pr)pr.checked=true;
 setView(P.view);
-render();pos();
+{
+  let m=null;try{m=JSON.parse(store.get(K.tabs)||'null')}catch{}
+  if(Array.isArray(m?.list)&&m.list.length){
+    for(const t of m.list) if(t&&typeof t.id==='string') addTab(String(t.name||'untitled.md'),store.get(docKey(t.id))??'',{id:t.id,activate:false});
+  }
+  if(!tabs.length){
+    // First run, or a draft saved before tabs existed: it becomes the first tab.
+    const old=store.get(K.doc);
+    addTab(old==null?'sample.md':store.get(K.name)||'untitled.md',old??SAMPLE,{activate:false});
+  }
+  activate(tabs.find(t=>t.id===m?.active)||tabs[0]);
+}
+addEventListener('pagehide',persist);
 if(!libs) toast('The preview libraries did not load. Check your internet connection and reload.');
 setTimeout(()=>prettierReady().catch(()=>{}),2500);
 }
