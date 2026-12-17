@@ -88,7 +88,38 @@ details.menu{position:relative}
 #ol button[data-lv="3"]::before{background:var(--mint)}
 .empty{margin:8px 12px;color:var(--mute)}
 
-/* document tabs */
+/* document tabs, notice, change marks */
+.tabzone{display:grid}
+.note{display:flex;align-items:center;gap:10px;padding:7px max(16px,env(safe-area-inset-right)) 7px max(16px,env(safe-area-inset-left));background:light-dark(#fff1e8,#2e2018);color:light-dark(#8a2a0a,#ffb38a);border-bottom:1px solid light-dark(#ffd2bd,#4a2c1e);font-size:14px;font-weight:500}
+.note[hidden]{display:none}
+.note svg.i{width:18px;height:18px}
+.note button{margin-left:auto;min-height:30px;padding:0 12px;border:1px solid currentColor;border-radius:8px;background:none;color:inherit;font-weight:600;cursor:pointer}
+.note button[hidden]{display:none}
+.chg{grid-row:2;grid-column:1;position:relative;z-index:1;overflow:hidden;pointer-events:none}
+.chg[hidden]{display:none}
+.chg>div{position:absolute;inset:0 0 auto 0}
+.chg>div>div{position:absolute;left:0;right:0;background:color-mix(in srgb,var(--coral) 11%,transparent);border-left:4px solid var(--coral)}
+.tab.dirty .tx{opacity:1}
+.tab.dirty .tx svg{display:none}
+.tab.dirty .tx::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--coral)}
+.tab.dirty .tx:hover::before{display:none}
+.tab.dirty .tx:hover svg{display:block}
+.tab.shared .tname::before{content:"⧉ ";color:var(--coral);font-weight:700}
+#s-saved.warn{color:var(--coral);font-weight:600}
+.ak{padding:22px 24px 20px}
+.ak h2{margin:0 0 8px;font:700 21px/1.25 var(--display)}
+.ak p{margin:0;color:var(--mute)}
+.ak-btns{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:20px}
+.ab{min-height:40px;padding:0 16px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink);font-weight:600;cursor:pointer;white-space:nowrap}
+.ab:hover{background:var(--hover)}
+.ab.primary{background:var(--bar);border-color:transparent;color:#fff}
+.ab.danger{background:light-dark(#c8371a,#b8361b);border-color:transparent;color:#fff}
+.ab:disabled{opacity:.6;cursor:progress}
+.rl{display:grid;gap:6px;margin:14px 0 0;padding:0;list-style:none;max-height:45vh;overflow:auto}
+.rl li{display:flex;align-items:center;gap:12px;min-height:52px;padding:6px 6px 6px 14px;border:1px solid var(--line);border-radius:10px}
+.rl .nm{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rl .st{color:var(--coral);font-size:13px;white-space:nowrap}
+.rl li.done .st{color:var(--mint)}
 .tabbar{display:flex;align-items:flex-end;gap:4px;padding:6px max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left));background:light-dark(#f1eee7,#0d0f13);border-bottom:1px solid var(--line)}
 .tabs{display:flex;align-items:flex-end;gap:3px;margin-bottom:-1px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;flex:0 1 auto}
 .tabs::-webkit-scrollbar{display:none}
@@ -119,8 +150,9 @@ main[data-view=edit] :is(.gut,.pv-pane),main[data-view=view] :is(.gut,.ed-pane){
 .tb:hover{background:var(--hover);color:var(--blue)}
 .tb i{font-family:Georgia,serif;font-size:18px}
 .sep{flex:none;width:1px;height:22px;background:var(--line);margin:0 5px}
-textarea.ed{display:block;width:100%;height:100%;margin:0;resize:none;border:0;outline:0;padding:22px clamp(16px,3vw,36px) 30vh;background:var(--soft);color:var(--ink);font:15px/1.75 var(--mono);font-variant-ligatures:none;tab-size:4;caret-color:var(--coral);overflow:auto}
-textarea.ed[hidden]{display:none}
+textarea.ed{grid-row:2;grid-column:1;display:block;width:100%;height:100%;margin:0;resize:none;border:0;outline:0;padding:22px clamp(16px,3vw,36px) 30vh;background:var(--soft);color:var(--ink);font:15px/1.75 var(--mono);font-variant-ligatures:none;tab-size:4;caret-color:var(--coral);overflow:auto}
+/* Inactive tabs share the grid cell and are only made invisible: display:none or a change of position makes Firefox drop the text box's undo history */
+textarea.ed[hidden]{display:block;visibility:hidden}
 textarea.ed:focus-visible{outline:0;box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--blue) 55%,transparent)}
 textarea.ed::placeholder{color:var(--mute)}
 textarea.ed::selection{background:var(--sel)}
@@ -141,7 +173,23 @@ textarea.ed::selection{background:var(--sel)}
 .pv-pane .btn{color:var(--ink)}
 .pv-pane .btn:hover{background:var(--hover)}
 .tog[aria-pressed=true]{color:var(--blue)!important;background:color-mix(in srgb,var(--blue) 13%,transparent)}
+.pv-body{position:relative;display:grid;grid-template-rows:minmax(0,1fr);min-height:0}
 .pv-wrap{overflow:auto;background:var(--panel);contain:paint}
+.find{position:absolute;top:10px;right:22px;z-index:10;display:flex;align-items:center;gap:2px;padding:4px 4px 4px 12px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 30px -12px rgb(10 14 40 / .35)}
+.find[hidden]{display:none}
+.find:not([hidden])+.pv-wrap{padding-top:58px}
+.find:focus-within{border-color:var(--blue)}
+.find>svg.i{width:18px;height:18px;color:var(--mute)}
+.find input{width:220px;min-height:36px;padding:0 8px;border:0;outline:0;background:none;font-size:15px}
+.find input:focus-visible{outline:0}
+.find.miss input{color:var(--coral)}
+.fn{min-width:76px;padding-right:6px;text-align:right;color:var(--mute);font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.find.miss .fn{color:var(--coral)}
+.fb{display:grid;place-items:center;flex:none;width:34px;height:34px;border:0;border-radius:8px;background:none;color:var(--ink);cursor:pointer;font:700 14px/1 var(--sans)}
+.fb:hover{background:var(--hover);color:var(--blue)}
+.fb[aria-pressed=true]{background:color-mix(in srgb,var(--blue) 15%,transparent);color:var(--blue)}
+.fb svg.i{width:18px;height:18px}
+.fb .up{rotate:180deg}
 
 /* status bar */
 .status{display:flex;align-items:center;gap:6px 18px;padding:8px max(16px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));border-top:1px solid var(--line);background:var(--bg);color:var(--mute);font-size:13px;white-space:nowrap;overflow-x:auto;scrollbar-width:none}
@@ -226,7 +274,10 @@ kbd{font:600 13px/1 var(--mono);padding:4px 7px;border-radius:6px;background:var
   <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
   <symbol id="i-sync" viewBox="0 0 24 24"><path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4"/></symbol>
   <symbol id="i-outline" viewBox="0 0 24 24"><path d="M4 6h16M8 12h12M12 18h8"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
   <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 3h11l5 5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M7 3v5h8M7 21v-7h10v7"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
 </svg>
@@ -260,7 +311,10 @@ kbd{font:600 13px/1 var(--mono);padding:4px 7px;border-radius:6px;background:var
         <button type="button" data-file="sample"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg>Open the sample</button>
         <button type="button" data-file="close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg>Close this tab<span class="k">Alt+Shift+W</span></button>
         <hr>
-        <button type="button" data-file="md"><svg class="i" aria-hidden="true"><use href="#i-dl"/></svg>Download .md<span class="k mod-k">Ctrl+S</span></button>
+        <button type="button" data-file="save"><svg class="i" aria-hidden="true"><use href="#i-save"/></svg>Save<span class="k mod-k">Ctrl+S</span></button>
+        <button type="button" data-file="saveas"><svg class="i" aria-hidden="true"><use href="#i-save"/></svg>Save as…<span class="k mod-ks">Ctrl+Shift+S</span></button>
+        <hr>
+        <button type="button" data-file="md"><svg class="i" aria-hidden="true"><use href="#i-dl"/></svg>Download .md</button>
         <button type="button" data-file="html"><svg class="i" aria-hidden="true"><use href="#i-dl"/></svg>Download .html</button>
       </div>
     </details>
@@ -272,9 +326,12 @@ kbd{font:600 13px/1 var(--mono);padding:4px 7px;border-radius:6px;background:var
   </div>
 </header>
 
+<div class="tabzone">
 <div class="tabbar">
   <div class="tabs" id="tabs" role="tablist" aria-label="Open documents"></div>
   <button type="button" class="tnew" id="b-newtab" aria-label="New document" title="New document (Alt+Shift+N)"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button>
+</div>
+<div class="note" id="note" role="status" hidden><svg class="i" aria-hidden="true"><use href="#i-warn"/></svg><span id="note-t"></span><button type="button" id="note-x">Clear highlights</button></div>
 </div>
 
 <main id="main" data-view="split">
@@ -303,6 +360,7 @@ kbd{font:600 13px/1 var(--mono);padding:4px 7px;border-radius:6px;background:var
         <button type="button" class="tb" data-act="hr" aria-label="Divider" title="Divider"><svg class="i" aria-hidden="true"><use href="#i-hr"/></svg></button>
       </div>
     </div>
+      <div class="chg" id="chg" aria-hidden="true" hidden><div></div></div>
   </section>
   <div class="gut" id="gut" role="separator" aria-orientation="vertical" aria-label="Resize the panes" aria-valuemin="20" aria-valuemax="80" aria-valuenow="50" tabindex="0" title="Drag to resize; double-click to reset"></div>
   <section class="pane pv-pane" aria-label="Preview">
@@ -315,13 +373,26 @@ kbd{font:600 13px/1 var(--mono);padding:4px 7px;border-radius:6px;background:var
         <label class="sw" title="Mono"><input type="radio" name="pal" value="mono" aria-label="Mono"><span style="--a:#17181f;--b:#5d6070;--c:#c3c5cc"></span></label>
       </div>
       <span class="sp"></span>
+      <button type="button" class="btn ib tog" id="b-find" aria-pressed="false" aria-label="Search the preview" title="Search the preview (Ctrl+F)"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg></button>
       <details class="menu" id="outline">
         <summary class="btn ib" aria-label="Outline" title="Outline"><svg class="i" aria-hidden="true"><use href="#i-outline"/></svg></summary>
         <div class="pop" id="ol"></div>
       </details>
       <button type="button" class="btn ib tog" id="b-sync" aria-pressed="true" aria-label="Sync scrolling" title="Sync scrolling"><svg class="i" aria-hidden="true"><use href="#i-sync"/></svg></button>
     </div>
-    <div class="pv-wrap" id="pvw"><div id="pv"></div></div>
+    <div class="pv-body">
+      <div class="find" id="find" role="search" aria-label="Search the preview" hidden>
+        <svg class="i" aria-hidden="true"><use href="#i-search"/></svg>
+        <input type="text" id="f-q" placeholder="Search the preview" aria-label="Search the preview" autocomplete="off" spellcheck="false">
+        <span class="fn" id="f-n" aria-live="polite"></span>
+        <button type="button" class="fb" id="f-case" aria-pressed="false" aria-label="Match case" title="Match case">Aa</button>
+        <span class="sep"></span>
+        <button type="button" class="fb" id="f-prev" aria-label="Previous match" title="Previous match (Shift+Enter)"><svg class="i up" aria-hidden="true"><use href="#i-chev"/></svg></button>
+        <button type="button" class="fb" id="f-next" aria-label="Next match" title="Next match (Enter)"><svg class="i" aria-hidden="true"><use href="#i-chev"/></svg></button>
+        <button type="button" class="fb" id="f-x" aria-label="Close search" title="Close search (Esc)"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+      </div>
+      <div class="pv-wrap" id="pvw"><div id="pv"></div></div>
+    </div>
   </section>
 </main>
 
@@ -340,6 +411,8 @@ kbd{font:600 13px/1 var(--mono);padding:4px 7px;border-radius:6px;background:var
 <div class="drop" id="drop" hidden>Drop Markdown files to open each in its own tab</div>
 <input type="file" id="file" multiple accept=".md,.markdown,.mdown,.mkd,.txt,text/markdown,text/plain" hidden>
 
+<dialog id="ask" aria-labelledby="ask-t" aria-describedby="ask-p"><div class="ak"><h2 id="ask-t"></h2><p id="ask-p"></p><div class="ak-btns" id="ask-x"></div></div></dialog>
+<dialog id="rec" aria-labelledby="rec-t"><div class="ak"><h2 id="rec-t">Unsaved work recovered</h2><p>Markdown Studio closed while these documents had changes that were not saved to a file. Save them now.</p><ul class="rl" id="rec-l"></ul><div class="ak-btns"><button type="button" class="ab" id="rec-later">Later</button><button type="button" class="ab primary" id="rec-all">Save all</button></div></div></dialog>
 <dialog id="dlg" aria-labelledby="dlg-t">
   <div class="dl">
     <div class="dh"><h2 id="dlg-t">Settings</h2><button type="button" class="btn ghost ib" id="dlg-x" aria-label="Close settings"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></div>
@@ -371,7 +444,10 @@ kbd{font:600 13px/1 var(--mono);padding:4px 7px;border-radius:6px;background:var
           <dt><kbd>Esc</kbd> then <kbd>Tab</kbd></dt><dd>Move focus out of the editor</dd>
           <dt><kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>C</kbd></dt><dd>Clean</dd>
           <dt><kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>F</kbd></dt><dd>Beautify</dd>
-          <dt><kbd class="mod">Ctrl</kbd> <kbd>S</kbd></dt><dd>Download as .md</dd>
+          <dt><kbd class="mod">Ctrl</kbd> <kbd>S</kbd></dt><dd>Save to the file</dd>
+          <dt><kbd class="mod">Ctrl</kbd> <kbd>Shift</kbd> <kbd>S</kbd></dt><dd>Save as a new file</dd>
+          <dt><kbd class="mod">Ctrl</kbd> <kbd>F</kbd></dt><dd>Search the preview (press again for the browser's own search)</dd>
+          <dt><kbd>Enter</kbd> / <kbd>Shift</kbd> <kbd>Enter</kbd></dt><dd>Next or previous match while searching</dd>
           <dt><kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>N</kbd></dt><dd>New document in a new tab</dd>
           <dt><kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>W</kbd></dt><dd>Close the current tab</dd>
           <dt><kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>←</kbd> / <kbd>→</kbd></dt><dd>Previous or next tab</dd>
@@ -537,7 +613,7 @@ const store={
   set:(k,v)=>{try{localStorage.setItem(k,v);return true}catch{return false}},
   del:k=>{try{localStorage.removeItem(k)}catch{}}
 };
-const K={doc:'mdstudio:doc',prefs:'mdstudio:prefs',name:'mdstudio:name',tabs:'mdstudio:tabs'};
+const K={doc:'mdstudio:doc',prefs:'mdstudio:prefs',name:'mdstudio:name',tabs:'mdstudio:tabs',win:'mdstudio:win:'};
 const docKey=id=>K.doc+':'+id;
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -687,7 +763,7 @@ function clean(src,on){
 
 /* ---------- preferences ---------- */
 const PALS=['bright','ocean','sunset','mono'];
-const DEF={rules:Object.fromEntries(RULES.map(r=>[r[0],!!r[2]])),wrap:'preserve',width:80,breaks:false,pal:'bright',size:16,view:'split',split:50,sync:true,spell:true};
+const DEF={rules:Object.fromEntries(RULES.map(r=>[r[0],!!r[2]])),wrap:'preserve',width:80,breaks:false,pal:'bright',size:16,view:'split',split:50,sync:true,spell:true,findCase:false};
 let P;
 try{const j=JSON.parse(store.get(K.prefs)||'{}');P={...DEF,...j,rules:{...DEF.rules,...(j.rules||{})}}}catch{P=structuredClone(DEF)}
 if(!PALS.includes(P.pal)) P.pal='bright';
@@ -702,7 +778,9 @@ const root=host.attachShadow({mode:'open'});
 const PCSS=$('#pvcss').content.querySelector('style').textContent;
 const styleEl=document.createElement('style');styleEl.textContent=PCSS;
 const art=document.createElement('article');art.className='md';
-root.append(styleEl,art);
+const findCss=document.createElement('style');
+findCss.textContent='::highlight(pv-find){background-color:light-dark(#ffe38f,#6b5600);color:inherit}::highlight(pv-find-cur){background-color:light-dark(#ff9a3d,#e8590c);color:light-dark(#17181f,#ffffff)}[data-chg]{background:light-dark(#fff1e8,#2e2018);box-shadow:-12px 0 0 light-dark(#fff1e8,#2e2018),-16px 0 0 light-dark(#e0461f,#ff8f70)}';
+root.append(styleEl,findCss,art);
 
 const libs=!!(window.marked&&window.DOMPurify);
 const slug=s=>s.toLowerCase().trim().replace(/[^\p{L}\p{N}\s-]/gu,'').replace(/\s+/g,'-');
@@ -729,18 +807,65 @@ function render(){
   const src=ed.value;
   slugs=new Map();
   if(libs){
-    let html='';
-    try{html=marked.parse(src,{breaks:P.breaks})}catch{html=''}
-    art.replaceChildren(DOMPurify.sanitize(html,PURIFY));
+    let html='', blocks=[];
+    try{({html,blocks}=parseWithLines(src))}catch{try{html=marked.parse(src,{breaks:P.breaks})}catch{html=''}}
+    const frag=DOMPurify.sanitize(html,PURIFY);
+    tagLines(frag,blocks);
+    art.replaceChildren(frag);
   }else{
     const pre=document.createElement('pre');pre.textContent=src;art.replaceChildren(pre);
   }
   const text=art.textContent;
   decorate();
+  markPreview();
+  if(!fBar.hidden) runFind(false);
   stats(src,text);
   outline();
-  persist();
+  commit(cur);
   if(refocus!=null){art.querySelectorAll('input[type=checkbox]')[refocus]?.focus({preventScroll:true});refocus=null}
+  map=null;
+  drawEdMarks();
+  syncFrom(ed,pvw);
+}
+// Parse, and put a marker before each top-level block that records the source line it starts on.
+const nl=(s,a,b)=>{let n=0;for(let i=s.indexOf('\n',a);i>=0&&i<b;i=s.indexOf('\n',i+1))n++;return n};
+function parseWithLines(src){
+  const opt={...marked.defaults,breaks:P.breaks};
+  const toks=marked.lexer(src,opt), out=[], blocks=[];
+  out.links=toks.links;
+  let pos=0, line=0;
+  for(const t of toks){
+    const at=t.raw?src.indexOf(t.raw,pos):-1;
+    if(at>=0){line+=nl(src,pos,at);pos=at}
+    if(t.type!=='space'&&t.type!=='def'){
+      blocks.push({line,tok:t});
+      out.push({type:'html',block:true,pre:false,raw:'',text:`<i data-mdl="${blocks.length-1}"></i>`});
+    }
+    out.push(t);
+    if(t.raw){line+=nl(t.raw,0,t.raw.length);pos+=t.raw.length}
+  }
+  return {html:marked.parser(out,opt),blocks};
+}
+// Move each marker's line onto the element after it, and number list items and table rows too.
+function tagLines(frag,blocks){
+  for(const m of frag.querySelectorAll('i[data-mdl]')){
+    const b=blocks[+m.dataset.mdl];let n=m.nextSibling;
+    while(n&&n.nodeType===3&&!n.data.trim()) n=n.nextSibling;
+    if(b&&n&&n.nodeType===1&&!n.hasAttribute('data-line')){
+      n.dataset.line=b.line;
+      const t=b.tok;
+      if(t.type==='list'&&/^[OU]L$/.test(n.tagName)){
+        const lis=[...n.children].filter(c=>c.tagName==='LI');let off=0;
+        t.items.forEach((it,i)=>{
+          const at=t.raw.indexOf(it.raw,off);if(at<0||!lis[i]) return;
+          lis[i].dataset.line=b.line+nl(t.raw,0,at);off=at+it.raw.length;
+        });
+      }else if(t.type==='table'&&n.tagName==='TABLE'){
+        n.querySelectorAll(':scope>thead>tr,:scope>tbody>tr').forEach((r,i)=>{r.dataset.line=b.line+(i?i+1:0)});
+      }
+    }
+    m.remove();
+  }
 }
 function decorate(){
   for(const t of art.querySelectorAll('table')){const w=document.createElement('div');w.className='tw';t.replaceWith(w);w.append(t)}
@@ -777,10 +902,6 @@ function outline(){
     ol.append(b);
   }
 }
-function persist(){
-  if(!cur) return;
-  $('#s-saved').textContent=store.set(docKey(cur.id),ed.value)?'Saved in this browser':'Not saved: browser storage is off';
-}
 
 art.addEventListener('click',e=>{
   const cb=e.target.closest('input[type=checkbox]');
@@ -795,6 +916,91 @@ art.addEventListener('click',e=>{
     root.getElementById(id)?.scrollIntoView({block:'start',behavior:reduceMotion.matches?'auto':'smooth'});
   }
 });
+
+/* ---------- search the preview ---------- */
+const fBar=$('#find'), fIn=$('#f-q'), fCount=$('#f-n'), fBtn=$('#b-find');
+const HL=window.CSS?.highlights&&window.Highlight?CSS.highlights:null;
+const hlAll=HL&&new Highlight(), hlCur=HL&&new Highlight();
+if(HL){hlCur.priority=1;HL.set('pv-find',hlAll);HL.set('pv-find-cur',hlCur)}
+const FIND_MAX=5000, BLOCK='p,li,h1,h2,h3,h4,h5,h6,td,th,pre,blockquote,dt,dd,summary,figcaption,div,article';
+let hits=[], hitI=-1, fT=0;
+// Collect the preview's text (a newline between blocks, so a match never joins two blocks) and turn matches into Ranges.
+function findAll(){
+  hits=[];
+  const q=fIn.value;
+  if(fBar.hidden||!q) return;
+  const nodes=[], starts=[];let text='', last;
+  const tw=document.createTreeWalker(art,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement.closest('button.copy')?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
+  for(let n;(n=tw.nextNode());){
+    const b=n.parentElement.closest(BLOCK);
+    if(b!==last){text+='\n';last=b}
+    nodes.push(n);starts.push(text.length);text+=n.data;
+  }
+  const at=i=>{let lo=0,hi=nodes.length-1;while(lo<hi){const m=(lo+hi+1)>>1;if(starts[m]<=i)lo=m;else hi=m-1}return lo};
+  const re=new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gu'+(P.findCase?'':'i'));
+  for(const m of text.matchAll(re)){
+    const a=at(m.index), e=m.index+m[0].length, b=at(e-1), r=document.createRange();
+    r.setStart(nodes[a],m.index-starts[a]);r.setEnd(nodes[b],e-starts[b]);
+    hits.push(r);
+    if(hits.length>=FIND_MAX) break;
+  }
+}
+function paint(scroll){
+  if(HL){hlAll.clear();hlCur.clear();for(const r of hits)hlAll.add(r);if(hits[hitI])hlCur.add(hits[hitI])}
+  const q=!fBar.hidden&&fIn.value;
+  fCount.textContent=!q?'':hits.length?`${hitI+1} of ${nf.format(hits.length)}${hits.length>=FIND_MAX?'+':''}`:'No results';
+  fBar.classList.toggle('miss',!!q&&!hits.length);
+  if(scroll&&hits[hitI]) reveal(hits[hitI]);
+}
+function reveal(r){
+  for(let d=r.startContainer.parentElement.closest('details:not([open])');d;d=d.parentElement.closest('details:not([open])')) d.open=true;
+  const box=r.startContainer.parentElement.closest('pre,.tw');
+  if(box){
+    const rr=r.getBoundingClientRect(), br=box.getBoundingClientRect();
+    if(rr.left<br.left+16||rr.right>br.right-16) box.scrollLeft+=rr.left-br.left-br.width/3;
+  }
+  const rr=r.getBoundingClientRect(), wr=pvw.getBoundingClientRect();
+  if(rr.top<wr.top+70||rr.bottom>wr.bottom-40) pvw.scrollTop+=rr.top-wr.top-pvw.clientHeight/3;
+}
+// fromView: start at the first match in view (a new query); otherwise keep the current match number (the text changed).
+function runFind(fromView){
+  findAll();
+  if(!hits.length) hitI=-1;
+  else if(fromView){
+    const top=pvw.getBoundingClientRect().top;
+    hitI=hits.findIndex(r=>r.getBoundingClientRect().bottom>=top);
+    if(hitI<0) hitI=0;
+  }else hitI=Math.min(Math.max(hitI,0),hits.length-1);
+  paint(fromView);
+}
+function findStep(d){
+  if(!hits.length) return;
+  hitI=(hitI+d+hits.length)%hits.length;
+  paint(true);
+}
+function openFind(){
+  const t=document.activeElement===ed?sel().t:String((root.getSelection?.()||getSelection())||'');
+  if(t.trim()&&!t.includes('\n')&&t.length<200) fIn.value=t;
+  if(main.dataset.view==='edit') setView('split');
+  fBar.hidden=false;fBtn.setAttribute('aria-pressed','true');map=null;
+  fIn.focus();fIn.select();
+  runFind(true);
+}
+function closeFind(){
+  fBar.hidden=true;fBtn.setAttribute('aria-pressed','false');map=null;
+  hits=[];hitI=-1;paint(false);
+}
+fBtn.addEventListener('click',()=>fBar.hidden?openFind():closeFind());
+fIn.addEventListener('input',()=>{clearTimeout(fT);fT=setTimeout(()=>{fT=0;runFind(true)},fIn.value.length<3?200:90)});
+fIn.addEventListener('keydown',e=>{
+  if(e.key==='Enter'){e.preventDefault();if(fT){clearTimeout(fT);fT=0;runFind(true)}else findStep(e.shiftKey?-1:1)}
+  else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeFind();fBtn.focus()}
+});
+$('#f-next').addEventListener('click',()=>findStep(1));
+$('#f-prev').addEventListener('click',()=>findStep(-1));
+$('#f-x').addEventListener('click',()=>{closeFind();fBtn.focus()});
+$('#f-case').addEventListener('click',e=>{P.findCase=!P.findCase;e.currentTarget.setAttribute('aria-pressed',String(P.findCase));savePrefs();runFind(false);paint(true)});
+$('#f-case').setAttribute('aria-pressed',String(P.findCase));
 
 function toggleTask(idx){
   const src=ed.value;let off=0,k=0,close=null;
@@ -946,6 +1152,7 @@ async function copyText(t,msg,btn){
 }
 function exportFragment(){
   const c=art.cloneNode(true);
+  c.querySelectorAll('[data-line],[data-chg]').forEach(e=>{e.removeAttribute('data-line');e.removeAttribute('data-chg')});
   c.querySelectorAll('button.copy').forEach(b=>b.remove());
   c.querySelectorAll('input').forEach(i=>{i.setAttribute('disabled','');i.removeAttribute('aria-label')});
   return c.innerHTML.trim();
@@ -985,10 +1192,30 @@ async function copyAs(kind){
   }catch{toast('This browser blocked formatted copy. Try Copy HTML instead.')}
 }
 /* ---------- tabs ---------- */
-const tabsEl=$('#tabs'), edPane=$('.ed-pane');
-const tabs=[];let cur=null;
+const tabsEl=$('#tabs'), edPane=$('.ed-pane'), note=$('#note'), chg=$('#chg'), chgIn=$('#chg>div');
+const tabs=[];let cur=null, winId=null, storeOk=true;
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-function saveTabs(){store.set(K.tabs,JSON.stringify({active:cur?.id,list:tabs.map(t=>({id:t.id,name:t.name}))}))}
+const isUntitled=n=>/^untitled(-\d+)?\.md$/.test(n);
+// 53-bit string hash (cyrb53): tells whether a document still matches what was last saved.
+function hash(s){
+  let a=0xdeadbeef,b=0x41c6ce57;
+  for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}
+  a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);
+  b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);
+  return (4294967296*(2097151&b)+(a>>>0)).toString(36);
+}
+// File handles live in IndexedDB so Save still writes to the same file after a restart.
+const idb=(()=>{
+  let p=null;
+  const db=()=>p??=new Promise((ok,no)=>{const r=indexedDB.open('mdstudio',1);r.onupgradeneeded=()=>r.result.createObjectStore('h');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+  const run=(mode,fn)=>db().then(d=>new Promise((ok,no)=>{const t=d.transaction('h',mode), r=fn(t.objectStore('h'));t.oncomplete=()=>ok(r?.result);t.onerror=()=>no(t.error)}));
+  return {put:(k,v)=>run('readwrite',s=>s.put(v,k)),del:k=>run('readwrite',s=>s.delete(k)),all:()=>run('readonly',s=>s.getAll())};
+})();
+function saveTabs(){
+  if(!winId) return;
+  store.set(K.win+winId,JSON.stringify({active:cur?.id,tabs:tabs.map(t=>({id:t.id,name:t.name,fileKey:t.fileKey,savedHash:t.savedHash,mtime:t.mtime,openedAt:t.openedAt,changedAt:t.changedAt}))}));
+  announce();
+}
 function untitled(){
   const used=new Set(tabs.map(t=>t.name));
   for(let i=1;;i++){const n=i===1?'untitled.md':`untitled-${i}.md`;if(!used.has(n))return n}
@@ -1003,42 +1230,69 @@ function makeEd(id,text){
   t.addEventListener('keydown',edKeys);
   t.addEventListener('input',()=>{queue();pos()});
   for(const ev of ['keyup','click','select','focus']) t.addEventListener(ev,pos);
-  t.addEventListener('scroll',()=>{if(t===ed)syncFrom(t,pvw)},{passive:true});
-  edPane.append(t);
+  t.addEventListener('scroll',()=>{if(t!==ed) return;syncFrom(t,pvw);if(cur.marks.length)chgIn.style.translate=`0 ${-t.scrollTop}px`},{passive:true});
+  edPane.insertBefore(t,chg);
   return t;
 }
+// fileKey says which document a tab holds, shared by every window that has the same file open.
 function addTab(name,text,o={}){
   const id=o.id||newId();
   const b=document.createElement('div');
   b.className='tab';b.id='tab-'+id;b.setAttribute('role','tab');b.setAttribute('aria-controls','ed-'+id);b.tabIndex=-1;
   const n=document.createElement('span');n.className='tname';
-  const x=document.createElement('button');x.type='button';x.className='tx';x.tabIndex=-1;x.title='Close (Alt+Shift+W)';
+  const x=document.createElement('button');x.type='button';x.className='tx';x.tabIndex=-1;
   x.innerHTML='<svg class="i" aria-hidden="true"><use href="#i-x"/></svg>';
   b.append(n,x);
-  const tab={id,name,el:makeEd(id,text),btn:b,scroll:0,pscroll:0};
+  const tab={id,name,el:makeEd(id,text),btn:b,scroll:0,pscroll:0,
+    fileKey:o.fileKey||'u:'+id,savedHash:o.savedHash??hash(text),mtime:o.mtime||0,handle:o.handle||null,openedAt:o.openedAt||Date.now(),changedAt:o.changedAt||0,
+    marks:[],prev:text,sent:text,dirty:false};
   const at=o.at??tabs.length;
   tabs.splice(at,0,tab);
   tabsEl.insertBefore(b,tabsEl.children[at]||null);
+  if(tab.handle&&!o.restored) idb.put(id,{id,fileKey:tab.fileKey,handle:tab.handle}).catch(()=>{});
   label(tab);
   if(o.activate!==false) activate(tab);else saveTabs();
   return tab;
 }
 function label(tab){
-  tab.btn.querySelector('.tname').textContent=tab.name;tab.btn.title=tab.name;
+  tab.btn.querySelector('.tname').textContent=tab.name;
   tab.btn.querySelector('.tx').setAttribute('aria-label','Close '+tab.name);
+  refreshDirty(tab);
   if(tab===cur) $('#s-file').textContent=tab.name;
+}
+function refreshDirty(tab){
+  tab.dirty=hash(tab.el.value)!==tab.savedHash;
+  tab.btn.classList.toggle('dirty',tab.dirty);
+  tab.btn.classList.toggle('shared',shared(tab));
+  tab.btn.title=tab.name+(tab.dirty?' (unsaved changes)':'')+(shared(tab)?' · also open in another window':'');
+  tab.btn.querySelector('.tx').title=tab.dirty?'Unsaved changes. Close (Alt+Shift+W)':'Close (Alt+Shift+W)';
+  if(tab===cur) status();
+}
+function status(){
+  const s=$('#s-saved');
+  s.textContent=!storeOk?'Browser storage is full or off: save to a file':cur.dirty?'Unsaved changes':cur.handle?'Saved to '+cur.handle.name:'No unsaved changes';
+  s.classList.toggle('warn',!storeOk||cur.dirty);
+}
+// The tab's text may have changed here: keep highlights on the right lines, keep a copy in the browser, tell other windows.
+function commit(tab){
+  const v=tab.el.value;
+  if(v!==tab.prev){if(tab.marks.length)tab.marks=shiftMarks(tab.marks,lineDiff(tab.prev,v),false);tab.prev=v}
+  if(v!==tab.sent) tab.changedAt=Date.now();
+  storeOk=store.set(docKey(tab.id),v);
+  refreshDirty(tab);
+  if(v!==tab.sent){tab.sent=v;if(shared(tab))bc?.postMessage({t:'edit',from:winId,key:tab.fileKey,text:v})}
 }
 function activate(tab,focus){
   if(!tab) return;
   if(cur!==tab){
-    if(cur){cur.scroll=ed.scrollTop;cur.pscroll=pvw.scrollTop;store.set(docKey(cur.id),ed.value);ed.hidden=true}
+    if(cur){cur.scroll=ed.scrollTop;cur.pscroll=pvw.scrollTop;commit(cur);ed.hidden=true}
     cur=tab;ed=tab.el;ed.hidden=false;
     T.classList.remove('show');closeMenus();
     for(const t of tabs){t.btn.setAttribute('aria-selected',String(t===tab));t.btn.tabIndex=t===tab?0:-1}
     $('#s-file').textContent=tab.name;
     hush();render();
     ed.scrollTop=tab.scroll;pvw.scrollTop=tab.pscroll;
-    pos();saveTabs();
+    drawEdMarks();pos();saveTabs();updateNote();
     tab.btn.scrollIntoView({block:'nearest',inline:'nearest'});
   }
   if(focus==='tab') tab.btn.focus();
@@ -1047,20 +1301,29 @@ function activate(tab,focus){
 function closeTab(tab=cur,quietly){
   const i=tabs.indexOf(tab);if(i<0) return;
   const text=tab.el.value, wasCur=tab===cur;
-  tabs.splice(i,1);tab.btn.remove();tab.el.remove();store.del(docKey(tab.id));
+  tabs.splice(i,1);tab.btn.remove();tab.el.remove();store.del(docKey(tab.id));idb.del(tab.id).catch(()=>{});
   if(wasCur){cur=null;ed=null}
   if(!tabs.length) addTab(untitled(),'');
   else if(wasCur) activate(tabs[Math.min(i,tabs.length-1)]);
   saveTabs();
   if(!quietly&&text.trim()) toast('Closed '+tab.name,{label:'Undo',run:()=>{
     const blank=tabs.length===1&&!tabs[0].el.value&&tabs[0];
-    addTab(tab.name,text,{at:Math.min(i,tabs.length)});
+    addTab(tab.name,text,{at:Math.min(i,tabs.length),fileKey:tab.fileKey,savedHash:tab.savedHash,mtime:tab.mtime,handle:tab.handle,openedAt:tab.openedAt});
     if(blank) closeTab(blank,true);
   }});
 }
-function setName(n){
-  n=n.trim();if(!n) return;
-  cur.name=n;label(cur);saveTabs();
+// Ask before closing unsaved work, unless another window still has the document open.
+async function requestClose(tab=cur){
+  commit(tab);
+  if(tab.dirty&&!shared(tab)){
+    activate(tab);
+    const r=await ask({title:'Save changes?',text:`“${tab.name}” has changes that are not saved to a file.`,
+      buttons:[['save',tab.handle||!FS?'Save':'Save as…','primary'],['discard','Don’t save'],['cancel','Cancel']]});
+    if(r==='save'){if(!await save(tab)) return false}
+    else if(r!=='discard') return false;
+  }
+  closeTab(tab);
+  return true;
 }
 function rename(tab){
   const n=tab.btn.querySelector('.tname');
@@ -1088,13 +1351,13 @@ const step=d=>activate(tabs[(tabs.indexOf(cur)+d+tabs.length)%tabs.length]);
 tabsEl.addEventListener('click',e=>{
   const b=e.target.closest('.tab');if(!b) return;
   const tab=tabs.find(t=>t.btn===b);
-  if(e.target.closest('.tx')){closeTab(tab);return}
+  if(e.target.closest('.tx')){requestClose(tab);return}
   if(!b.querySelector('[contenteditable]')) activate(tab,true);
 });
 tabsEl.addEventListener('mousedown',e=>{if(e.button===1&&e.target.closest('.tab'))e.preventDefault()});
 tabsEl.addEventListener('auxclick',e=>{
   const b=e.button===1&&e.target.closest('.tab');
-  if(b){e.preventDefault();closeTab(tabs.find(t=>t.btn===b))}
+  if(b){e.preventDefault();requestClose(tabs.find(t=>t.btn===b))}
 });
 tabsEl.addEventListener('dblclick',e=>{
   const b=e.target.closest('.tab');
@@ -1105,50 +1368,282 @@ tabsEl.addEventListener('keydown',e=>{
   const i=tabs.findIndex(t=>t.btn===b);
   const go={ArrowLeft:i-1,ArrowRight:i+1,Home:0,End:tabs.length-1}[e.key];
   if(go!==undefined){e.preventDefault();activate(tabs[(go+tabs.length)%tabs.length],'tab')}
-  else if(e.key==='Delete'){e.preventDefault();closeTab(tabs[i]);cur.btn.focus()}
+  else if(e.key==='Delete'){e.preventDefault();requestClose(tabs[i]).then(()=>cur.btn.focus())}
   else if(e.key==='F2'){e.preventDefault();rename(tabs[i])}
   else if(e.key==='Enter'||e.key===' '){e.preventDefault();activate(tabs[i],true)}
 });
-$('#b-newtab').addEventListener('click',()=>addTab(untitled(),'')&&activate(cur,true));
+$('#b-newtab').addEventListener('click',()=>activate(addTab(untitled(),''),true));
+
+/* ---------- other windows ---------- */
+// Each window announces which documents it has open. A document open in two windows is mirrored:
+// every edit is sent to the other window, which applies it and highlights the changed lines.
+const bc=window.BroadcastChannel?new BroadcastChannel('mdstudio'):null;
+const peers=new Map();let sharedKeys=new Set(), lastAnnounce='';
+const shared=t=>sharedKeys.has(t.fileKey);
+const myKeys=()=>tabs.map(t=>[t.fileKey,t.openedAt]);
+function announce(){
+  if(!bc||!winId) return;
+  const k=myKeys(), s=JSON.stringify(k);
+  if(s===lastAnnounce) return;
+  lastAnnounce=s;bc.postMessage({t:'state',from:winId,keys:k});
+}
+function updateShared(){
+  sharedKeys=new Set([...peers.values()].flatMap(m=>[...m.keys()]));
+  for(const t of tabs) refreshDirty(t);
+  updateNote();
+}
+// When a window starts sharing a document, the window that opened it first sends its text over.
+function peerState(from,keys){
+  const before=peers.get(from)||new Map(), now=new Map(Array.isArray(keys)?keys:[]);
+  peers.set(from,now);
+  for(const [k,at] of now){
+    if(before.has(k)) continue;
+    const t=tabs.find(x=>x.fileKey===k);
+    if(t&&(t.openedAt<at||(t.openedAt===at&&winId<from))){commit(t);bc.postMessage({t:'edit',from:winId,to:from,key:k,text:t.el.value})}
+  }
+  updateShared();
+}
+bc?.addEventListener('message',({data:m})=>{
+  if(!winId||!m||m.from===winId||(m.to&&m.to!==winId)) return;
+  const t=m.key&&tabs.find(x=>x.fileKey===m.key);
+  if(m.t==='hello'){peerState(m.from,m.keys);bc.postMessage({t:'state',from:winId,keys:myKeys()})}
+  else if(m.t==='state') peerState(m.from,m.keys);
+  else if(m.t==='bye'){peers.delete(m.from);updateShared()}
+  else if(m.t==='edit'&&t&&typeof m.text==='string') applyRemote(t,m.text);
+  else if(m.t==='saved'&&t){t.savedHash=m.hash;t.mtime=m.mtime;refreshDirty(t);saveTabs()}
+});
+function applyRemote(tab,text){
+  const old=tab.el.value;if(old===text) return;
+  const n=Math.min(old.length,text.length);let a=0,b=0;
+  while(a<n&&old.charCodeAt(a)===text.charCodeAt(a))a++;
+  while(b<n-a&&old.charCodeAt(old.length-1-b)===text.charCodeAt(text.length-1-b))b++;
+  tab.el.setRangeText(text.slice(a,text.length-b),a,old.length-b,'preserve');
+  tab.marks=shiftMarks(tab.marks,lineDiff(old,text),true);
+  tab.prev=tab.sent=text;tab.changedAt=Date.now();
+  commit(tab);
+  if(tab===cur) render();
+  updateNote();
+}
+// Which lines changed: the common head and tail are unchanged, the middle is the change.
+function lineDiff(a,b){
+  const A=a.split('\n'), B=b.split('\n'), n=Math.min(A.length,B.length);let p=0,s=0;
+  while(p<n&&A[p]===B[p])p++;
+  while(s<n-p&&A[A.length-1-s]===B[B.length-1-s])s++;
+  return {p,oldEnd:A.length-s,newEnd:B.length-s,n:B.length};
+}
+// Move highlighted line ranges [start,end) through an edit; add the edit itself when it came from another window.
+function shiftMarks(marks,d,add){
+  const delta=d.newEnd-d.oldEnd, out=[];
+  for(const [s,e] of marks){
+    if(e<=d.p) out.push([s,e]);
+    else if(s>=d.oldEnd) out.push([s+delta,e+delta]);
+    else out.push([Math.min(s,d.p),Math.max(e+delta,d.newEnd,d.p+1)]);
+  }
+  if(add) out.push([d.p,Math.max(d.newEnd,d.p+1)]);
+  out.sort((x,y)=>x[0]-y[0]);
+  const m=[];
+  for(const [s,e] of out){
+    const a=Math.max(0,Math.min(s,d.n-1)), b=Math.min(d.n,Math.max(e,a+1));
+    if(m.length&&a<=m.at(-1)[1]) m.at(-1)[1]=Math.max(m.at(-1)[1],b);else m.push([a,b]);
+  }
+  return m;
+}
+function markPreview(){
+  const ms=cur?.marks||[];
+  const els=[...art.querySelectorAll('[data-line]')].filter(e=>!/^(UL|OL|TABLE)$/.test(e.tagName));
+  const starts=[...new Set(els.map(e=>+e.dataset.line))].sort((a,b)=>a-b);
+  for(const e of els){
+    const l=+e.dataset.line, end=starts.find(x=>x>l)??Infinity;
+    e.toggleAttribute('data-chg',ms.some(([s,t])=>s<end&&t>l));
+  }
+}
+function drawEdMarks(){
+  chgIn.replaceChildren();
+  const ms=cur?.marks;
+  chg.hidden=!ms?.length||!ed;
+  if(chg.hidden) return;
+  const src=ed.value, n=src.split('\n').length;
+  const tops=edTops(src,[...new Set(ms.flat().filter(l=>l>0&&l<n))].sort((a,b)=>a-b));
+  const pad=parseFloat(getComputedStyle(ed).paddingTop), y=l=>l<=0?pad:tops.get(Math.min(l,n));
+  for(const [s,e] of ms){const d=document.createElement('div');d.style.top=y(s)+'px';d.style.height=Math.max(6,y(e)-y(s))+'px';chgIn.append(d)}
+  chg.style.width=ed.clientWidth+'px';
+  chgIn.style.translate=`0 ${-ed.scrollTop}px`;
+}
+function updateNote(){
+  if(!cur) return;
+  const sh=shared(cur), m=cur.marks.length;
+  note.hidden=!sh&&!m;
+  $('#note-t').textContent=sh?'This document is also open in another window. Edits are mirrored between the windows, and changes made there are highlighted here.':'Changes made in another window are highlighted.';
+  $('#note-x').hidden=!m;
+}
+$('#note-x').addEventListener('click',()=>{cur.marks=[];markPreview();drawEdMarks();updateNote()});
+const LOCK='mdstudio:win:';
+// A window holds a lock named after its id for as long as it is open, so a closed or crashed window's lock is gone.
+const grab=id=>navigator.locks?new Promise(res=>navigator.locks.request(LOCK+id,{ifAvailable:true},l=>{res(!!l);return l?new Promise(()=>{}):undefined})):Promise.resolve(true);
+async function liveIds(){
+  if(!navigator.locks) return null;
+  const q=await navigator.locks.query();
+  return new Set(q.held.map(l=>l.name).filter(n=>n.startsWith(LOCK)).map(n=>n.slice(LOCK.length)));
+}
+async function prune(){
+  const live=await liveIds().catch(()=>null);if(!live) return;
+  let gone=false;
+  for(const id of [...peers.keys()]) if(!live.has(id)){peers.delete(id);gone=true}
+  if(gone) updateShared();
+}
+addEventListener('beforeunload',e=>{
+  if(cur) commit(cur);
+  if(tabs.some(t=>t.dirty&&!shared(t))){e.preventDefault();e.returnValue=''}
+});
+addEventListener('pagehide',()=>{if(cur)commit(cur);saveTabs();bc?.postMessage({t:'bye',from:winId})});
 
 /* ---------- files ---------- */
+const FS=!!window.showSaveFilePicker;
+const MD_TYPES=[{description:'Markdown',accept:{'text/markdown':['.md','.markdown','.mdown','.mkd'],'text/plain':['.txt']}}];
 function baseName(){
-  if(cur.name&&!/^untitled(-\d+)?\.md$/.test(cur.name)) return cur.name.replace(/\.[^.]+$/,'');
+  if(cur.name&&!isUntitled(cur.name)) return cur.name.replace(/\.[^.]+$/,'');
   const h=art.querySelector('h1');return (h&&slug(h.textContent).slice(0,60))||'document';
 }
-function download(kind){
+function download(kind,quiet){
   const base=baseName();
   const [name,data,type]=kind==='html'?[base+'.html',exportDoc(),'text/html']:[base+'.md',ed.value,'text/markdown'];
   const url=URL.createObjectURL(new Blob([data],{type:type+';charset=utf-8'}));
   const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),4000);
-  toast('Downloaded '+name);
+  if(!quiet) toast('Downloaded '+name);
+  return name;
 }
-// Open each file in its own tab. A blank untitled tab is reused, and a file that is already open unchanged is just shown.
-async function openFiles(files){
-  const opened=[], skipped=[];let last=null;
-  for(const f of files){
-    if(f.size>8e6){skipped.push(f.name+' is over 8 MB');continue}
-    let t;try{t=await f.text()}catch{skipped.push('could not read '+f.name);continue}
-    const same=tabs.find(x=>x.name===f.name&&x.el.value===t);
-    if(same){last=same;opened.push(f.name);continue}
-    const blank=cur&&!cur.el.value&&/^untitled(-\d+)?\.md$/.test(cur.name)?cur:null;
-    if(blank){blank.el.value=t;blank.name=f.name;label(blank);hush();render();saveTabs();last=blank}
-    else last=addTab(f.name,t,{activate:false});
+// The fileKey of a file already open in this or another window, or a new one.
+async function fileKeyFor(h,except){
+  const same=x=>x?.name===h.name&&x.isSameEntry(h).catch(()=>false);
+  for(const t of tabs) if(t!==except&&await same(t.handle)) return t.fileKey;
+  try{for(const e of await idb.all()) if(e?.id!==except?.id&&await same(e?.handle)) return e.fileKey}catch{}
+  return 'f:'+newId();
+}
+// Save to the tab's file, or ask where (Save as). Without file access (not Chrome or Edge) it downloads instead.
+async function save(tab=cur,as=false){
+  commit(tab);
+  const text=tab.el.value;
+  if(!FS){
+    if(tab!==cur) activate(tab);
+    toast('Downloaded '+download('md',true)+'. This browser cannot write to the original file.');
+    tab.savedHash=hash(text);refreshDirty(tab);saveTabs();
+    bc?.postMessage({t:'saved',from:winId,key:tab.fileKey,hash:tab.savedHash,mtime:tab.mtime});
+    return true;
+  }
+  let h=as?null:tab.handle;
+  try{
+    if(h){
+      if(await h.queryPermission({mode:'readwrite'})!=='granted'&&await h.requestPermission({mode:'readwrite'})!=='granted'){toast('Markdown Studio was not allowed to change '+h.name);return false}
+      let f=null;try{f=await h.getFile()}catch{}
+      if(f&&tab.mtime&&f.lastModified!==tab.mtime&&(await f.text())!==text){
+        const r=await ask({title:'The file changed on disk',text:`“${h.name}” was changed by another program after you opened it. Saving replaces those changes with this document.`,
+          buttons:[['save','Replace it','danger'],['as','Save as a new file…'],['cancel','Cancel']]});
+        if(r==='as') return save(tab,true);
+        if(r!=='save') return false;
+      }
+    }else h=await showSaveFilePicker({suggestedName:/\.\w+$/.test(tab.name)?tab.name:tab.name+'.md',types:MD_TYPES});
+    const w=await h.createWritable();await w.write(text);await w.close();
+    if(h!==tab.handle){
+      let fk=await fileKeyFor(h,tab);
+      if(tabs.some(t=>t!==tab&&t.fileKey===fk)) fk='f:'+newId();
+      tab.handle=h;tab.fileKey=fk;tab.name=h.name;
+      idb.put(tab.id,{id:tab.id,fileKey:fk,handle:h}).catch(()=>{});
+    }
+    tab.mtime=(await h.getFile()).lastModified;tab.savedHash=hash(text);
+    label(tab);saveTabs();updateShared();
+    bc?.postMessage({t:'saved',from:winId,key:tab.fileKey,hash:tab.savedHash,mtime:tab.mtime});
+    toast('Saved '+h.name);
+    return true;
+  }catch(e){
+    if(e?.name!=='AbortError') toast('Could not save: '+(e?.message||e));
+    return false;
+  }
+}
+// Open each file in its own tab. A blank untitled tab is replaced; a file that is already open is shown.
+async function openEntries(list){
+  const opened=[], notes=[];let last=null;
+  for(const {file,handle:h} of list){
+    let f=file;
+    try{if(h)f=await h.getFile()}catch{}
+    if(!f) continue;
+    if(f.size>8e6){notes.push(f.name+' is over 8 MB');continue}
+    let text;try{text=await f.text()}catch{notes.push('could not read '+f.name);continue}
+    const fk=h?await fileKeyFor(h,null):'n:'+f.name+':'+hash(text);
+    const have=tabs.find(t=>t.fileKey===fk);
+    if(have){
+      commit(have);
+      if(!have.dirty&&!shared(have)&&have.el.value!==text){
+        have.el.value=have.prev=have.sent=text;have.savedHash=hash(text);have.mtime=f.lastModified;commit(have);
+        if(have===cur) render();
+      }else if(have.dirty) notes.push(f.name+' is already open with unsaved changes');
+      if(h&&!have.handle){have.handle=h;idb.put(have.id,{id:have.id,fileKey:fk,handle:h}).catch(()=>{})}
+      last=have;opened.push(f.name);continue;
+    }
+    const blank=cur&&!cur.el.value&&isUntitled(cur.name)&&!cur.handle?cur:null;
+    last=addTab(f.name,text,{fileKey:fk,mtime:f.lastModified,handle:h||null,savedHash:hash(text),at:blank?tabs.indexOf(blank):undefined,activate:false});
+    if(blank) closeTab(blank,true);
     opened.push(f.name);
   }
   if(last) activate(last);
   const msg=opened.length===1?'Opened '+opened[0]:opened.length?`Opened ${opened.length} files`:'';
-  if(skipped.length) toast((msg?msg+'. ':'')+'Skipped: '+skipped.join(', '));
+  if(notes.length) toast((msg?msg+'. ':'')+notes.join('; '));
   else if(msg) toast(msg);
+}
+async function pickFiles(){
+  if(!window.showOpenFilePicker){$('#file').click();return}
+  try{const hs=await showOpenFilePicker({multiple:true,types:MD_TYPES});await openEntries(hs.map(h=>({handle:h})))}
+  catch(e){if(e?.name!=='AbortError')$('#file').click()}
 }
 const SAMPLE=$('#sample').textContent.replace(/^\n/,'');
 function fileAction(k){
-  if(k==='open') $('#file').click();
+  if(k==='open') pickFiles();
   else if(k==='new') activate(addTab(untitled(),''),true);
-  else if(k==='close') closeTab();
+  else if(k==='close') requestClose();
+  else if(k==='save') save();
+  else if(k==='saveas') save(cur,true);
   else if(k==='sample') activate(tabs.find(t=>t.name==='sample.md'&&t.el.value===SAMPLE)||addTab('sample.md',SAMPLE));
   else download(k);
+}
+
+/* ---------- dialogs ---------- */
+const askD=$('#ask');
+function ask({title,text,buttons}){
+  return new Promise(res=>{
+    $('#ask-t').textContent=title;$('#ask-p').textContent=text||'';
+    const box=$('#ask-x');box.replaceChildren();
+    for(const [v,l,k] of buttons){
+      const b=document.createElement('button');b.type='button';b.className='ab'+(k?' '+k:'');b.textContent=l;
+      b.addEventListener('click',()=>askD.close(v));box.append(b);
+    }
+    askD.returnValue='';
+    askD.addEventListener('close',()=>res(askD.returnValue||'cancel'),{once:true});
+    askD.showModal();box.firstChild?.focus();
+  });
+}
+// Unsaved work found at start-up: list it and offer to save each document now.
+function recover(list){
+  const d=$('#rec'), ul=$('#rec-l');ul.replaceChildren();
+  const rows=list.map(t=>{
+    const li=document.createElement('li'), nm=document.createElement('span'), st=document.createElement('span'), b=document.createElement('button');
+    nm.className='nm';nm.textContent=t.name;st.className='st';st.textContent=t.handle||!FS?'Unsaved changes':'Not saved to a file yet';
+    b.type='button';b.className='ab primary';b.textContent=t.handle||!FS?'Save':'Save as…';
+    li.append(nm,st,b);ul.append(li);
+    const row={t,li,st,b,done:false};
+    b.addEventListener('click',()=>saveRow(row));
+    return row;
+  });
+  async function saveRow(r){
+    r.b.disabled=true;
+    const ok=await save(r.t);
+    r.b.disabled=false;
+    if(ok){r.done=true;r.li.classList.add('done');r.st.textContent='Saved';r.b.remove()}
+    if(rows.every(x=>x.done)) d.close();
+    return ok;
+  }
+  $('#rec-all').onclick=async()=>{for(const r of rows) if(!r.done&&!await saveRow(r)) break};
+  $('#rec-later').onclick=()=>{d.close();toast('Unsaved documents are marked with a dot on their tabs')};
+  d.showModal();rows[0]?.b.focus();
 }
 
 /* ---------- clean & beautify ---------- */
@@ -1189,7 +1684,7 @@ async function beautify(){
 
 /* ---------- layout ---------- */
 function setView(v){
-  P.view=v;main.dataset.view=v;
+  P.view=v;main.dataset.view=v;map=null;
   for(const b of $$('.seg button')) b.setAttribute('aria-pressed',String(b.dataset.view===v));
   savePrefs();
 }
@@ -1215,11 +1710,67 @@ gut.addEventListener('keydown',e=>{
 
 let quiet=null, quietT=0;
 function syncFrom(a,b){
-  if(!P.sync||main.dataset.view!=='split'||quiet===a||quiet===true) return;
-  const r=a.scrollTop/Math.max(1,a.scrollHeight-a.clientHeight);
-  quiet=b;b.scrollTop=r*(b.scrollHeight-b.clientHeight);
+  if(!P.sync||main.dataset.view!=='split'||quiet===a||quiet===true||!a||!b) return;
+  const aMax=a.scrollHeight-a.clientHeight, bMax=b.scrollHeight-b.clientHeight;
+  let y;
+  if(a.scrollTop>=aMax-1) y=bMax;
+  else{
+    const m=syncMap();
+    if(m) y=a===ed?interp(a.scrollTop,m.E,m.V):interp(a.scrollTop,m.V,m.E);
+    else y=a.scrollTop/Math.max(1,aMax)*bMax;
+  }
+  if(Math.abs(b.scrollTop-y)<1) return;
+  quiet=b;b.scrollTop=y;
   clearTimeout(quietT);quietT=setTimeout(()=>{quiet=null},80);
 }
+// Scroll sync by content: pairs of matching positions (editor y, preview y), one per source line that starts a block.
+let map=null;
+const mirror=document.createElement('div');
+mirror.setAttribute('aria-hidden','true');
+mirror.style.cssText='position:absolute;top:0;left:-99999px;visibility:hidden;pointer-events:none;border:0;box-sizing:border-box;height:auto';
+document.body.append(mirror);
+function edTops(src,lines){
+  const cs=getComputedStyle(ed);
+  for(const k of ['fontFamily','fontSize','fontWeight','fontStyle','fontStretch','fontFeatureSettings','lineHeight','fontVariantLigatures','letterSpacing','wordSpacing','tabSize','whiteSpace','overflowWrap','wordBreak','paddingTop','paddingRight','paddingBottom','paddingLeft']) mirror.style[k]=cs[k];
+  mirror.style.width=ed.clientWidth+'px';
+  const L=src.split('\n'), cuts=[0,...lines], f=document.createDocumentFragment();
+  cuts.forEach((c,k)=>{
+    const d=document.createElement('div');
+    let t=L.slice(c,cuts[k+1]??L.length).join('\n');
+    if(!t||t.endsWith('\n')) t+='\u200b';
+    d.textContent=t;f.append(d);
+  });
+  mirror.replaceChildren(f);
+  const out=new Map(), kids=mirror.children;
+  for(let k=1;k<cuts.length;k++) out.set(cuts[k],kids[k].offsetTop);
+  const last=kids[kids.length-1];out.set(L.length,last.offsetTop+last.offsetHeight);
+  mirror.replaceChildren();
+  return out;
+}
+function syncMap(){
+  if(map) return map;
+  const els=art.querySelectorAll('[data-line]');
+  if(!els.length||!ed||ed.hidden) return null;
+  const src=ed.value, n=src.split('\n').length, base=pvw.getBoundingClientRect().top+pvw.clientTop-pvw.scrollTop;
+  const pts=[];
+  for(const e of els){const l=+e.dataset.line;if(l>0&&l<n) pts.push([l,e.getBoundingClientRect().top-base])}
+  pts.sort((x,y)=>x[0]-y[0]||x[1]-y[1]);
+  const tops=edTops(src,[...new Set(pts.map(p=>p[0]))]);
+  const E=[0], V=[0];
+  for(const [l,v] of pts){const e=tops.get(l);if(e>E.at(-1)&&v>V.at(-1)){E.push(e);V.push(v)}}
+  const eMax=ed.scrollHeight-ed.clientHeight, vMax=pvw.scrollHeight-pvw.clientHeight;
+  if(eMax>E.at(-1)&&vMax>V.at(-1)){E.push(eMax);V.push(vMax)}
+  return map={E,V};
+}
+function interp(y,F,T){
+  let lo=0, hi=F.length-1;
+  if(y>=F[hi]) return T[hi]+(y-F[hi]);
+  while(hi-lo>1){const mid=(lo+hi)>>1;if(F[mid]<=y)lo=mid;else hi=mid}
+  return T[lo]+(y-F[lo])*(T[hi]-T[lo])/(F[hi]-F[lo]);
+}
+new ResizeObserver(()=>{map=null;if(cur?.marks.length)drawEdMarks()}).observe(main);
+art.addEventListener('load',()=>{map=null},true);
+document.fonts?.addEventListener?.('loadingdone',()=>{map=null});
 // Pause scroll syncing while a tab switch restores both scroll positions.
 function hush(){quiet=true;clearTimeout(quietT);quietT=setTimeout(()=>{quiet=null},80)}
 pvw.addEventListener('scroll',()=>syncFrom(pvw,ed),{passive:true});
@@ -1238,9 +1789,9 @@ $('#fmt').addEventListener('mousedown',e=>{if(e.target.closest('.tb'))e.preventD
 $('#fmt').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b)ACT[b.dataset.act]()});
 $('#b-clean').addEventListener('click',runClean);
 $('#b-beaut').addEventListener('click',beautify);
-$('#b-sync').addEventListener('click',e=>{P.sync=!P.sync;e.currentTarget.setAttribute('aria-pressed',String(P.sync));savePrefs()});
+$('#b-sync').addEventListener('click',e=>{P.sync=!P.sync;e.currentTarget.setAttribute('aria-pressed',String(P.sync));savePrefs();syncFrom(ed,pvw)});
 for(const r of $$('input[name=pal]')) r.addEventListener('change',()=>{P.pal=r.value;host.dataset.pal=P.pal;savePrefs()});
-$('#file').addEventListener('change',e=>{const f=[...e.target.files];if(f.length)openFiles(f);e.target.value=''});
+$('#file').addEventListener('change',e=>{const f=[...e.target.files];if(f.length)openEntries(f.map(file=>({file})));e.target.value=''});
 
 const meta=$('meta[name="color-scheme"]'), mq=matchMedia('(prefers-color-scheme: dark)');
 $('#b-theme').addEventListener('click',()=>{
@@ -1265,7 +1816,7 @@ dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
 dlg.addEventListener('close',savePrefs);
 $('#o-breaks').addEventListener('change',e=>{P.breaks=e.target.checked;render()});
 $('#o-spell').addEventListener('change',e=>{P.spell=e.target.checked;for(const t of tabs)t.el.spellcheck=P.spell});
-oSize.addEventListener('input',()=>{P.size=+oSize.value;oSizeV.textContent=P.size+' px';host.style.setProperty('--pv-size',P.size+'px')});
+oSize.addEventListener('input',()=>{P.size=+oSize.value;oSizeV.textContent=P.size+' px';host.style.setProperty('--pv-size',P.size+'px');map=null});
 $('#o-wrap').addEventListener('change',e=>{P.wrap=e.target.value});
 $('#o-width').addEventListener('change',e=>{P.width=clamp(e.target.value,40,200,80);e.target.value=P.width});
 {
@@ -1277,7 +1828,7 @@ $('#o-width').addEventListener('change',e=>{P.width=clamp(e.target.value,40,200,
     l.append(c,label);box.append(l);
   }
 }
-if(/Mac|iPhone|iPad/.test(navigator.userAgent)){for(const k of $$('.mod'))k.textContent='⌘';for(const k of $$('.mod-k'))k.textContent='⌘S'}
+if(/Mac|iPhone|iPad/.test(navigator.userAgent)){for(const k of $$('.mod'))k.textContent='⌘';for(const k of $$('.mod-k'))k.textContent='⌘S';for(const k of $$('.mod-ks'))k.textContent='⇧⌘S'}
 
 /* ---------- keyboard ---------- */
 let tabOut=false;
@@ -1294,11 +1845,12 @@ function edKeys(e){
 }
 document.addEventListener('keydown',e=>{
   const mod=e.ctrlKey||e.metaKey;
-  if(mod&&!e.shiftKey&&!e.altKey&&e.key.toLowerCase()==='s'){e.preventDefault();download('md')}
+  if(mod&&!e.altKey&&e.key.toLowerCase()==='s'){e.preventDefault();save(cur,e.shiftKey)}
+  else if(mod&&!e.shiftKey&&!e.altKey&&e.key.toLowerCase()==='f'&&document.activeElement!==fIn){e.preventDefault();openFind()}
   else if(e.altKey&&e.shiftKey&&e.code==='KeyF'){e.preventDefault();beautify()}
   else if(e.altKey&&e.shiftKey&&e.code==='KeyC'){e.preventDefault();runClean()}
   else if(e.altKey&&e.shiftKey&&e.code==='KeyN'){e.preventDefault();fileAction('new')}
-  else if(e.altKey&&e.shiftKey&&e.code==='KeyW'){e.preventDefault();closeTab()}
+  else if(e.altKey&&e.shiftKey&&e.code==='KeyW'){e.preventDefault();requestClose()}
   else if(e.altKey&&e.shiftKey&&(e.key==='ArrowLeft'||e.key==='ArrowRight')&&!e.target.closest?.('.tabs')){e.preventDefault();step(e.key==='ArrowLeft'?-1:1);ed.focus({preventScroll:true})}
   else if(e.key==='Escape'){const d=document.querySelector('details.menu[open]');if(d){d.open=false;d.querySelector('summary').focus()}}
 });
@@ -1312,7 +1864,11 @@ addEventListener('dragover',e=>{if(hasFiles(e))e.preventDefault()});
 addEventListener('drop',e=>{
   if(!hasFiles(e)) return;
   e.preventDefault();dragN=0;drop.hidden=true;
-  const f=[...e.dataTransfer.files];if(f.length)openFiles(f);
+  // File handles must be requested during the drop event; they let Save write back to the dropped file.
+  const items=[...e.dataTransfer.items].filter(i=>i.kind==='file');
+  const files=items.map(i=>i.getAsFile());
+  const hs=items.map(i=>i.getAsFileSystemHandle?i.getAsFileSystemHandle().catch(()=>null):null);
+  Promise.all(hs).then(h=>openEntries(files.map((file,k)=>({file,handle:h[k]?.kind==='file'?h[k]:null}))));
 });
 
 /* ---------- start ---------- */
@@ -1322,19 +1878,71 @@ host.style.setProperty('--pv-size',P.size+'px');
 $('#b-sync').setAttribute('aria-pressed',String(P.sync));
 const pr=$(`input[name=pal][value="${P.pal}"]`);if(pr)pr.checked=true;
 setView(P.view);
-{
-  let m=null;try{m=JSON.parse(store.get(K.tabs)||'null')}catch{}
-  if(Array.isArray(m?.list)&&m.list.length){
-    for(const t of m.list) if(t&&typeof t.id==='string') addTab(String(t.name||'untitled.md'),store.get(docKey(t.id))??'',{id:t.id,activate:false});
+const readRec=k=>{try{const r=JSON.parse(store.get(k)||'null');return Array.isArray(r?.tabs)?r:null}catch{return null}};
+function restore(t,adopted,hs){
+  if(!t||typeof t.id!=='string'||tabs.some(x=>x.id===t.id)) return;
+  const text=store.get(docKey(t.id))??'';
+  let fk=typeof t.fileKey==='string'?t.fileKey:'n:'+(t.name||'')+':'+hash(text);
+  const twin=tabs.find(x=>x.fileKey===fk);
+  if(twin){
+    if(twin.el.value===text){store.del(docKey(t.id));idb.del(t.id).catch(()=>{});return}
+    fk='u:'+t.id;
   }
-  if(!tabs.length){
-    // First run, or a draft saved before tabs existed: it becomes the first tab.
-    const old=store.get(K.doc);
-    addTab(old==null?'sample.md':store.get(K.name)||'untitled.md',old??SAMPLE,{activate:false});
-  }
-  activate(tabs.find(t=>t.id===m?.active)||tabs[0]);
+  const tab=addTab(String(t.name||'untitled.md'),text,{id:t.id,fileKey:fk,savedHash:typeof t.savedHash==='string'?t.savedHash:hash(text),
+    mtime:+t.mtime||0,openedAt:+t.openedAt||Date.now(),changedAt:+t.changedAt||0,handle:hs.get(t.id)?.handle||null,restored:true,activate:false});
+  tab.adopted=adopted;
 }
-addEventListener('pagehide',persist);
+// Each window keeps its own list of tabs (mdstudio:win:<id>; the id survives a reload in sessionStorage).
+// At start-up, lists left by windows that are no longer open (closed, or the browser crashed) are taken over.
+async function start(){
+  let adoptedN=0;
+  const boot=async()=>{
+    let id=null;try{id=sessionStorage.getItem('mdstudio:win')}catch{}
+    if(id&&!await grab(id)){await new Promise(r=>setTimeout(r,300));if(!await grab(id))id=null}
+    if(!id){id=newId();await grab(id)}
+    try{sessionStorage.setItem('mdstudio:win',id)}catch{}
+    const live=await liveIds().catch(()=>null), own=readRec(K.win+id), adopted=[], gone=[];
+    if(live){
+      let keys=[];try{keys=Object.keys(localStorage)}catch{}
+      for(const k of keys) if(k.startsWith(K.win)&&k!==K.win+id&&!live.has(k.slice(K.win.length))){const r=readRec(k);if(r)adopted.push(...r.tabs);gone.push(k)}
+    }
+    let legacy=null;try{legacy=JSON.parse(store.get(K.tabs)||'null')}catch{}
+    if(Array.isArray(legacy?.list)){adopted.push(...legacy.list);gone.push(K.tabs)}
+    const hs=new Map();try{for(const e of await idb.all()) if(e?.id) hs.set(e.id,e)}catch{}
+    // Copies of one file left by several windows were mirrored while those windows were open,
+    // so the most recently changed copy has every edit: keep it and drop the others.
+    const all=[...(own?.tabs||[]).map(t=>[t,false]),...adopted.map(t=>[t,true])], best=new Map();
+    for(const [t] of all) if(typeof t?.fileKey==='string'&&!(+best.get(t.fileKey)?.changedAt>=+t.changedAt)) best.set(t.fileKey,t);
+    const keep=([t])=>typeof t?.fileKey!=='string'||best.get(t.fileKey)===t;
+    for(const [t] of all) if(t&&!keep([t])){store.del(docKey(t.id));idb.del(t.id).catch(()=>{})}
+    for(const x of all) if(keep(x)&&!x[1]) restore(x[0],false,hs);
+    const n0=tabs.length;
+    for(const x of all) if(keep(x)&&x[1]) restore(x[0],true,hs);
+    adoptedN=legacy?0:tabs.length-n0;
+    if(!tabs.length){
+      // First run, or a draft saved before tabs existed: it becomes the first tab.
+      const old=store.get(K.doc);
+      addTab(old==null?'sample.md':store.get(K.name)||'untitled.md',old??SAMPLE,{activate:false});
+    }
+    winId=id;
+    activate(tabs.find(t=>t.id===own?.active)||tabs[0]);
+    saveTabs();
+    for(const k of gone) store.del(k);
+  };
+  if(navigator.locks) await navigator.locks.request('mdstudio:start',boot);else await boot();
+  lastAnnounce=JSON.stringify(myKeys());
+  bc?.postMessage({t:'hello',from:winId,keys:myKeys()});
+  setInterval(prune,15000);
+  addEventListener('visibilitychange',()=>{if(!document.hidden)prune()});
+  if(adoptedN) toast(`Reopened ${adoptedN} ${adoptedN===1?'document':'documents'} from a window that was closed`);
+  // Give other windows a moment to say which documents they have open, then offer to save recovered work.
+  setTimeout(()=>{
+    const nav=performance.getEntriesByType?.('navigation')[0]?.type;
+    const lost=tabs.filter(t=>t.dirty&&!shared(t)&&(t.adopted||nav!=='reload'));
+    if(lost.length) recover(lost);
+  },400);
+}
+start();
 if(!libs) toast('The preview libraries did not load. Check your internet connection and reload.');
 setTimeout(()=>prettierReady().catch(()=>{}),2500);
 }
