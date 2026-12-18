@@ -231,6 +231,15 @@ kbd{font:600 13px/1 var(--mono);padding:4px 7px;border-radius:6px;background:var
   details.menu .chev{display:none}
 }
 @media (max-width:1000px){.brand span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+/* Portrait screen (a vertical monitor): editor on top, preview below, divider across */
+@media (orientation:portrait) and (min-width:761px){
+  body.dragging{cursor:row-resize}
+  main[data-view=split]{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,var(--split-v,50%)) 10px minmax(0,1fr)}
+  .gut{cursor:row-resize;border-inline:0;border-block:1px solid var(--line)}
+  .gut::before{inset:-6px 0}
+  .gut::after{width:48px;height:4px;background:linear-gradient(90deg,var(--blue),var(--coral));transition:width .15s}
+  .gut:hover::after,.gut:focus-visible::after,.gut.drag::after{width:96px;height:4px}
+}
 @media (max-width:760px){
   main[data-view=split]{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr)}
   main[data-view=split] .gut{display:none}
@@ -763,14 +772,14 @@ function clean(src,on){
 
 /* ---------- preferences ---------- */
 const PALS=['bright','ocean','sunset','mono'];
-const DEF={rules:Object.fromEntries(RULES.map(r=>[r[0],!!r[2]])),wrap:'preserve',width:80,breaks:false,pal:'bright',size:16,view:'split',split:50,sync:true,spell:true,findCase:false};
+const DEF={rules:Object.fromEntries(RULES.map(r=>[r[0],!!r[2]])),wrap:'preserve',width:80,breaks:false,pal:'bright',size:16,view:'split',split:50,splitV:50,sync:true,spell:true,findCase:false};
 let P;
 try{const j=JSON.parse(store.get(K.prefs)||'{}');P={...DEF,...j,rules:{...DEF.rules,...(j.rules||{})}}}catch{P=structuredClone(DEF)}
 if(!PALS.includes(P.pal)) P.pal='bright';
 if(!['edit','split','view'].includes(P.view)) P.view='split';
 if(!['preserve','always','never'].includes(P.wrap)) P.wrap='preserve';
 const clamp=(v,a,b,d)=>Number.isFinite(+v)?Math.min(b,Math.max(a,+v)):d;
-P.split=clamp(P.split,20,80,50);P.size=clamp(P.size,13,22,16);P.width=clamp(P.width,40,200,80);
+P.split=clamp(P.split,20,80,50);P.splitV=clamp(P.splitV,20,80,50);P.size=clamp(P.size,13,22,16);P.width=clamp(P.width,40,200,80);
 const savePrefs=()=>store.set(K.prefs,JSON.stringify(P));
 
 /* ---------- preview ---------- */
@@ -1412,14 +1421,14 @@ bc?.addEventListener('message',({data:m})=>{
   else if(m.t==='edit'&&t&&typeof m.text==='string') applyRemote(t,m.text);
   else if(m.t==='saved'&&t){t.savedHash=m.hash;t.mtime=m.mtime;refreshDirty(t);saveTabs()}
 });
-function applyRemote(tab,text){
+function applyRemote(tab,text,src='window'){
   const old=tab.el.value;if(old===text) return;
   const n=Math.min(old.length,text.length);let a=0,b=0;
   while(a<n&&old.charCodeAt(a)===text.charCodeAt(a))a++;
   while(b<n-a&&old.charCodeAt(old.length-1-b)===text.charCodeAt(text.length-1-b))b++;
   tab.el.setRangeText(text.slice(a,text.length-b),a,old.length-b,'preserve');
-  tab.marks=shiftMarks(tab.marks,lineDiff(old,text),true);
-  tab.prev=tab.sent=text;tab.changedAt=Date.now();
+  tab.marks=shiftMarks(tab.marks,lineDiff(old,text),true);tab.markSrc=src;
+  tab.prev=text;if(src==='window')tab.sent=text;tab.changedAt=Date.now();
   commit(tab);
   if(tab===cur) render();
   updateNote();
@@ -1473,10 +1482,50 @@ function updateNote(){
   if(!cur) return;
   const sh=shared(cur), m=cur.marks.length;
   note.hidden=!sh&&!m;
-  $('#note-t').textContent=sh?'This document is also open in another window. Edits are mirrored between the windows, and changes made there are highlighted here.':'Changes made in another window are highlighted.';
+  $('#note-t').textContent=sh?'This document is also open in another window. Edits are mirrored between the windows, and changes made there are highlighted here.'
+    :cur.markSrc==='disk'?'This document changed on disk, outside this window. The changes are highlighted.':'Changes made in another window are highlighted.';
   $('#note-x').hidden=!m;
 }
 $('#note-x').addEventListener('click',()=>{cur.marks=[];markPreview();drawEdMarks();updateNote()});
+// The file on disk is newer than the tab (changed in another browser or program): load it, or ask when the tab has unsaved changes.
+function loadFromDisk(tab,text,mtime){
+  const old=tab.el.value, oldHash=tab.savedHash, oldTime=tab.mtime;
+  applyRemote(tab,text,'disk');
+  tab.mtime=mtime;tab.savedHash=hash(text);refreshDirty(tab);saveTabs();
+  toast(`Loaded the newer copy of ${tab.name} from disk`,{label:'Undo',run:()=>{applyRemote(tab,old,'disk');tab.savedHash=oldHash;tab.mtime=oldTime;refreshDirty(tab);saveTabs()}});
+}
+async function diskChanged(tab,text,mtime){
+  commit(tab);
+  // Same as what this tab last loaded or saved: the file did not change, whatever the tab holds now.
+  if(hash(text)===tab.savedHash){tab.mtime=mtime;saveTabs();return}
+  if(text===tab.el.value){tab.mtime=mtime;tab.savedHash=hash(text);refreshDirty(tab);saveTabs();return}
+  tab.diskSeen=mtime;
+  if(!tab.dirty){loadFromDisk(tab,text,mtime);return}
+  activate(tab);
+  const r=await ask({title:'The file changed on disk',text:`“${tab.name}” was changed outside this window, and this tab also has unsaved changes. Which version do you want?`,
+    buttons:[['disk','Load the file from disk','primary'],['keep','Keep this tab’s version']]});
+  if(r==='disk') loadFromDisk(tab,text,mtime);
+}
+// Look at the files behind open tabs when this window gets the focus back. Needs read permission, which a
+// file opened in this session has; after a restart Chrome only keeps it if "Allow on every visit" was chosen.
+let diskBusy=false;
+async function checkDisk(){
+  if(!FS||diskBusy||askD.open) return;
+  diskBusy=true;
+  try{
+    for(const t of [cur,...tabs.filter(x=>x!==cur)]){
+      if(!t?.handle||!tabs.includes(t)) continue;
+      try{
+        if(await t.handle.queryPermission({mode:'read'})!=='granted') continue;
+        const f=await t.handle.getFile();
+        if(!t.mtime||f.lastModified===t.mtime||f.lastModified===t.diskSeen) continue;
+        await diskChanged(t,await f.text(),f.lastModified);
+      }catch{}
+    }
+  }finally{diskBusy=false}
+}
+addEventListener('focus',()=>checkDisk());
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkDisk()});
 const LOCK='mdstudio:win:';
 // A window holds a lock named after its id for as long as it is open, so a closed or crashed window's lock is gone.
 const grab=id=>navigator.locks?new Promise(res=>navigator.locks.request(LOCK+id,{ifAvailable:true},l=>{res(!!l);return l?new Promise(()=>{}):undefined})):Promise.resolve(true);
@@ -1570,15 +1619,29 @@ async function openEntries(list){
     if(f.size>8e6){notes.push(f.name+' is over 8 MB');continue}
     let text;try{text=await f.text()}catch{notes.push('could not read '+f.name);continue}
     const fk=h?await fileKeyFor(h,null):'n:'+f.name+':'+hash(text);
-    const have=tabs.find(t=>t.fileKey===fk);
+    let have=tabs.find(t=>t.fileKey===fk);
+    if(!have){
+      // A tab with this name that is not linked to a file (opened without file access, or before Save
+      // existed) may hold an older copy of the same file: offer to bring it up to date instead of opening a duplicate.
+      const old=tabs.find(t=>t.name===f.name&&!t.handle);
+      if(old){
+        activate(old);
+        const r=await ask({title:`“${f.name}” is already open`,text:old.el.value===text?'The open tab has the same text as this file.':`A tab named “${f.name}” is open with different text${old.dirty?', including unsaved changes':''}. It may be an older copy of this file.`,
+          buttons:[['use','Use the open tab with this file','primary'],['new','Open in a new tab'],['cancel','Cancel']]});
+        if(r==='cancel'){last=old;continue}
+        if(r==='use'){
+          old.fileKey=fk;if(h){old.handle=h;idb.put(old.id,{id:old.id,fileKey:fk,handle:h}).catch(()=>{})}
+          old.mtime=f.lastModified;
+          if(old.el.value===text){old.savedHash=hash(text);refreshDirty(old);saveTabs()}
+          else loadFromDisk(old,text,f.lastModified);
+          label(old);updateShared();last=old;continue;
+        }
+      }
+    }
     if(have){
-      commit(have);
-      if(!have.dirty&&!shared(have)&&have.el.value!==text){
-        have.el.value=have.prev=have.sent=text;have.savedHash=hash(text);have.mtime=f.lastModified;commit(have);
-        if(have===cur) render();
-      }else if(have.dirty) notes.push(f.name+' is already open with unsaved changes');
-      if(h&&!have.handle){have.handle=h;idb.put(have.id,{id:have.id,fileKey:fk,handle:h}).catch(()=>{})}
-      last=have;opened.push(f.name);continue;
+      if(h&&!have.handle){have.handle=h;idb.put(have.id,{id:have.id,fileKey:fk,handle:h}).catch(()=>{});label(have)}
+      await diskChanged(have,text,f.lastModified);
+      last=have;continue;
     }
     const blank=cur&&!cur.el.value&&isUntitled(cur.name)&&!cur.handle?cur:null;
     last=addTab(f.name,text,{fileKey:fk,mtime:f.lastModified,handle:h||null,savedHash:hash(text),at:blank?tabs.indexOf(blank):undefined,activate:false});
@@ -1688,23 +1751,33 @@ function setView(v){
   for(const b of $$('.seg button')) b.setAttribute('aria-pressed',String(b.dataset.view===v));
   savePrefs();
 }
+// Side by side normally; stacked on a portrait screen. Each layout keeps its own split.
+const portrait=matchMedia('(orientation: portrait) and (min-width: 761px)');
+const splitKey=()=>portrait.matches?'splitV':'split';
 function setSplit(p){
-  P.split=Math.round(Math.min(80,Math.max(20,p))*10)/10;
-  main.style.setProperty('--split',P.split+'%');
-  gut.setAttribute('aria-valuenow',String(Math.round(P.split)));
+  const k=splitKey();
+  P[k]=Math.round(Math.min(80,Math.max(20,p))*10)/10;
+  main.style.setProperty(k==='splitV'?'--split-v':'--split',P[k]+'%');
+  gut.setAttribute('aria-valuenow',String(Math.round(P[k])));
+  gut.setAttribute('aria-orientation',k==='splitV'?'horizontal':'vertical');
 }
+function applySplits(){
+  main.style.setProperty('--split',P.split+'%');main.style.setProperty('--split-v',P.splitV+'%');
+  setSplit(P[splitKey()]);
+}
+portrait.addEventListener('change',()=>{applySplits();map=null;if(cur?.marks.length)drawEdMarks()});
 gut.addEventListener('pointerdown',e=>{
   if(e.button!==0) return;
   e.preventDefault();gut.setPointerCapture(e.pointerId);gut.classList.add('drag');document.body.classList.add('dragging');
   const r=main.getBoundingClientRect();
-  const move=ev=>setSplit((ev.clientX-r.left)/r.width*100);
+  const move=portrait.matches?ev=>setSplit((ev.clientY-r.top)/r.height*100):ev=>setSplit((ev.clientX-r.left)/r.width*100);
   const up=()=>{gut.classList.remove('drag');document.body.classList.remove('dragging');gut.removeEventListener('pointermove',move);gut.removeEventListener('pointerup',up);gut.removeEventListener('pointercancel',up);savePrefs()};
   gut.addEventListener('pointermove',move);gut.addEventListener('pointerup',up);gut.addEventListener('pointercancel',up);
 });
 gut.addEventListener('dblclick',()=>{setSplit(50);savePrefs()});
 gut.addEventListener('keydown',e=>{
-  const d={ArrowLeft:-5,ArrowRight:5}[e.key];
-  if(d){e.preventDefault();setSplit(P.split+d);savePrefs()}
+  const d=(portrait.matches?{ArrowUp:-5,ArrowDown:5}:{ArrowLeft:-5,ArrowRight:5})[e.key];
+  if(d){e.preventDefault();setSplit(P[splitKey()]+d);savePrefs()}
   else if(e.key==='Home'||e.key==='End'){e.preventDefault();setSplit(e.key==='Home'?20:80);savePrefs()}
 });
 
@@ -1872,7 +1945,7 @@ addEventListener('drop',e=>{
 });
 
 /* ---------- start ---------- */
-setSplit(P.split);
+applySplits();
 host.dataset.pal=P.pal;
 host.style.setProperty('--pv-size',P.size+'px');
 $('#b-sync').setAttribute('aria-pressed',String(P.sync));

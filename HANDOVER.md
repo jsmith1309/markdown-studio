@@ -60,6 +60,10 @@ The header bar contains:
 - **Recovery:** after start-up, dirty tabs that were taken over, or all dirty tabs unless the page was reloaded, are listed in the `#rec` dialog with a Save button each.
 - **Same document in two windows:** windows talk over a BroadcastChannel (`mdstudio`): `hello`, `state` (the window's `fileKey`s), `bye`, `edit` and `saved`. `fileKey` identifies a document across windows: the same file handle (checked with `isSameEntry`) gets the same key; without file access it is name + hash of the opened text. A shared document is mirrored: every committed edit is sent, and `applyRemote()` splices it in and adds the changed lines to `tab.marks`. When a second window opens a document, the window that opened it first sends its text over. Marks are drawn as tinted bars over the editor (`#chg`, positioned with `edTops()`) and as `data-chg` on preview blocks, and are moved through later edits by `lineDiff()`/`shiftMarks()`. The `#note` bar warns while the document is shared; "Clear highlights" removes marks.
 
+- **Changes on disk** (for example the file was saved from another browser, which shares no storage with this one): `checkDisk()` runs when the window gets the focus back and reads each linked file it has read permission for; reopening a file that is already open runs the same check with the fresh handle. `diskChanged()` ignores a file that still matches what the tab last loaded or saved (`savedHash`). Otherwise a tab without unsaved changes loads the file (`loadFromDisk()`, with Undo, changed lines highlighted and the `#note` bar saying it changed on disk); a tab with unsaved changes asks Load the file from disk / Keep this tab's version, and is not asked again for the same change.
+- Opening a file when a tab of the same name is open but not linked to a file (opened in a browser without file access, or before Save existed) asks whether to use that tab with the file, open a new tab, or cancel.
+- After a restart Chrome keeps read permission only if the user chose "Allow on every visit"; otherwise the focus check skips that file until it is opened again or saved.
+
 ### Other browsers
 
 - Firefox and Safari have no File System Access API. There, Open uses the file input, and Save / Save as download the document (the download is the saved copy) and mark it saved. Everything else, including the warnings, recovery and two-window mirroring, works the same.
@@ -70,6 +74,7 @@ The header bar contains:
 - Each editor is a `<textarea class="ed">` with a formatting toolbar (`#fmt`).
 - Edits go through `document.execCommand('insertText')` so that native undo keeps working. `setRangeText` is the fallback.
 - A draggable gutter (`#gut`) sits between the editor and the preview. It also responds to arrow keys, and a double-click resets it.
+- On a portrait screen wider than 760px (a vertical monitor), Split stacks the editor above the preview and the gutter runs across (`@media (orientation:portrait) and (min-width:761px)`, and `portrait` in the script). Each layout keeps its own split: `P.split` (side by side, `--split`) and `P.splitV` (stacked, `--split-v`). Up/Down arrows move the stacked gutter. Added 2026-12-18.
 
 ### Preview
 
@@ -140,7 +145,7 @@ The header bar contains:
   - Clean fixed 11 issues on the sample, a second run changed nothing, and Undo restored the text.
   - Beautify through Prettier worked.
 - The change to the export CSS was not re-tested.
-- Cross-browser test run on 2026-12-17 with Playwright (Chromium 160, Firefox 162, WebKit 27.2), four harness pages driving `index.html` in iframes: tabs 23, scroll sync 7, search 21, save/windows/recovery 30 checks (27 outside Chromium, which has no disk-change case). All passed in all three. The save test stands Chrome's private origin file system (OPFS) in for disk files and replaces only the two pickers; outside Chromium it catches downloads. Headless Chrome's `--virtual-time-budget` never finishes OPFS calls, so run these in real time (Playwright).
+- Cross-browser test run on 2026-12-17 with Playwright (Chromium 160, Firefox 162, WebKit 27.2), five harness pages (the fifth, disk changes: 13 checks, 6 outside Chromium) driving `index.html` in iframes: tabs 23, scroll sync 7, search 21, save/windows/recovery 30 checks (27 outside Chromium, which has no disk-change case). All passed in all three. The save test stands Chrome's private origin file system (OPFS) in for disk files and replaces only the two pickers; outside Chromium it catches downloads. Headless Chrome's `--virtual-time-budget` never finishes OPFS calls, so run these in real time (Playwright).
 - Tabs were tested on 2026-12-17 with a harness page that drives `index.html` in an iframe (23 checks: migration, new/switch/close/undo-close, per-tab undo, multi-file open, rename, reload restore, Clean). Run headless Chrome with `--virtual-time-budget=60000 --dump-dom`; in real time it stalls on the CDN loads.
 - Nothing has been tested in Safari or Firefox.
 - On Windows, `npx` can fail from Git Bash because its install path contains a space. Run it from PowerShell as `npx.cmd`.
