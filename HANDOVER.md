@@ -13,6 +13,7 @@ Markdown Studio is a Markdown editor with a live preview, a Clean tool and a Bea
 - **Wide screens only.** It will not be used on phones, so no mobile layouts are needed. Some mobile and narrow-width CSS rules are still in the file; they are harmless and can be removed.
 - **Preview width:** the `.md` block is `width:80%` of the preview pane and centred (`#pvcss`, around line 376). An earlier 800px max-width was removed because the owner found it too narrow.
 - **Downloaded HTML:** it uses the same 80% width as the preview. `exportDoc()` (around line 923) reuses the preview CSS and only adds `.md{padding-bottom:64px}`.
+- **PDF export:** a table is not split across two pages. It moves whole to the next page; only a table taller than a page is split, between rows, with its header repeated. The heading and description above a table stay on the same page as the table.
 
 ## Libraries (pinned on CDNs, each checked to return 200)
 
@@ -37,7 +38,7 @@ The header bar contains:
 - the Write / Split / Preview switch
 - Clean and Beautify
 - the Copy menu (Markdown, HTML, formatted text)
-- the File menu (Open files, New, Open the sample, Close this tab, Download .md, Download .html)
+- the File menu (Open files, New, Open the sample, Close this tab, Download .md, Download .html, Export PDF)
 - the Settings dialog
 - the theme toggle
 
@@ -91,13 +92,23 @@ The header bar contains:
   - There is a sync-scroll toggle (`#b-sync`). Sync matches content, not scroll percentage (changed 2026-12-17):
     - `parseWithLines()` lexes with marked and inserts a marker before each top-level block; `tagLines()` moves the block's source line onto the rendered element as `data-line`, and also numbers list items and table rows. `exportFragment()` strips `data-line`.
     - `syncMap()` pairs each tagged element's top in the preview with that line's top in the editor. Editor line tops come from `edTops()`, which lays the text out in a hidden mirror div with the textarea's width and font, so wrapped lines count. Scrolling interpolates between the pairs (`interp()`).
-    - The map is rebuilt lazily after a render, a resize, an image load, a font load, a view change or a preview text-size change. Copy font longhands to the mirror: the `font` shorthand reads as empty because of `font-variant-ligatures:none`.
+    - The map is rebuilt lazily after a render, a resize, an image load, a font load, a view change or a change to the preview or editor text size (the editor size is the `--ed-size` variable on the root element; `P.edSize`, 12–22 px, default 15). Copy font longhands to the mirror: the `font` shorthand reads as empty because of `font-variant-ligatures:none`.
     - After each render the preview re-aligns to the editor.
   - Search the preview (added 2026-12-17): the magnifier button (`#b-find`) or Ctrl+F opens a floating bar (`#find`) over the preview. Ctrl+F pressed in the search box falls through to the browser's own find.
     - `findAll()` joins the preview's text nodes, with a newline between blocks so a match never spans two blocks, and turns regex matches into Ranges. The query is matched literally. Results are capped at 5000.
     - Matches are painted with the CSS Custom Highlight API (`pv-find`, `pv-find-cur`), so the preview DOM is not changed. The `::highlight` styles are a separate `<style>` in the shadow root, kept out of `#pvcss` so the HTML export does not carry them.
     - Enter / Shift+Enter step through matches; the preview jumps (not smooth, which fought scroll sync) and the editor follows by sync. A match in a closed `<details>` opens it; a match off the side of a code block or table scrolls it sideways.
     - The search re-runs after every render, so it follows edits and tab switches. Match case is saved in prefs (`findCase`).
+
+### PDF export (added 2026-12-25)
+
+- File > Export PDF or Ctrl+P runs `exportPdf()`. It puts `exportDoc(true)` in a hidden iframe (`srcdoc`), waits for images (10 s at most) and fonts (4 s at most), and opens the browser's print window, where the user picks "Save as PDF". No PDF library is used, so text stays selectable and links work.
+- `PRINT_CSS` holds the paper styles: always the light colours, 11pt text, 16mm margins, wrapped code lines, and the page-break rules. The palette is the one chosen for the preview; the preview text size is not used.
+- The iframe is laid out 178mm wide (A4 inside its margins). A table too wide for that gets the class `wide`: smaller text, and words may break. The iframe must not be `display:none`, or its fonts do not load.
+- `keepTables()` wraps each table with the blocks above it, back to the nearest heading, in a `.keep` div that is not split. If the group is taller than a page, or there is no heading, only the block just above the table is kept with it. A table taller than a page gets the class `tall`, so it starts right under its text and splits between rows.
+- Closed `<details>` are opened, and task boxes are enabled so they print in colour.
+- `document.title` is set to the document's name while the print window is open, because browsers use it as the suggested file name.
+- Tested with real PDFs from Chrome (`--kiosk-printing` with "Save as PDF" preselected, over http and `file://`). In such tests, let Chrome run for about 3 seconds before printing: with `--kiosk-printing`, any page (even a blank one) freezes if it prints right after Chrome starts. In Firefox and WebKit only the steps up to `print()` were tested.
 
 ### Clean engine
 
@@ -111,8 +122,9 @@ The header bar contains:
 ### Sample, storage and dark mode
 
 - The sample document is in `<script type="text/markdown" id="sample">`. It includes a "messy section" for showing off Clean.
-- localStorage keys: `mdstudio:win:<window id>` (JSON `{active, tabs:[{id,name,fileKey,savedHash,mtime,openedAt,changedAt}]}`, one per window), `mdstudio:doc:<tab id>` (one per tab), `mdstudio:prefs` and `color-scheme`. File handles are in IndexedDB `mdstudio`. Keep these names so saved work survives a move to another host.
+- localStorage keys: `mdstudio:win:<window id>` (JSON `{active, tabs:[{id,name,fileKey,savedHash,mtime,openedAt,changedAt}]}`, one per window), `mdstudio:doc:<tab id>` (one per tab), `mdstudio:prefs`, `mdstudio:pos` and `color-scheme`. File handles are in IndexedDB `mdstudio`. Keep these names so saved work survives a move to another host.
 - `mdstudio:tabs` (the single shared tab list used before 2026-12-17) is taken over once at start-up and then deleted.
+- Place memory (`posFlush`, `posApply`): `mdstudio:pos` maps a document to `{e, v, s:[start,end], at}`, holding the editor scroll, the preview scroll and the selection. It keeps the 300 most recent entries. The key is the tab's fileKey. Files without a handle use `n:<name>` instead, because their fileKey includes a hash of the text. A tab with a file handle leaves an IndexedDB entry `c:<fileKey>` when it closes. `fileKeyFor` matches it, so the reopened file gets the same fileKey and so its place. The 200 newest of these entries are kept. A restored place (`tab.want`) is applied again on font loads, image loads, resizes and view changes. It stops when the person presses a pointer, scrolls the wheel, touches, or presses a key in the panes.
 - The pre-tabs keys `mdstudio:doc` and `mdstudio:name` are read once, when `mdstudio:tabs` is missing, to turn an old draft into the first tab. They are not written or deleted any more.
 - Dark mode works like this:
   - `<meta name="color-scheme">` is set by an inline script in `<head>` so the page does not flash the wrong theme.
@@ -131,6 +143,7 @@ The header bar contains:
   - Alt+Shift+C runs Clean
   - Alt+Shift+F runs Beautify
   - Ctrl+F searches the preview
+  - Ctrl+P exports a PDF (or prints)
   - Alt+Shift+N opens a new tab, Alt+Shift+W closes the current tab, Alt+Shift+Left/Right switch tabs
   - Esc closes menus
 

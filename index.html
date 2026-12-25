@@ -150,7 +150,7 @@ main[data-view=edit] :is(.gut,.pv-pane),main[data-view=view] :is(.gut,.ed-pane){
 .tb:hover{background:var(--hover);color:var(--blue)}
 .tb i{font-family:Georgia,serif;font-size:18px}
 .sep{flex:none;width:1px;height:22px;background:var(--line);margin:0 5px}
-textarea.ed{grid-row:2;grid-column:1;display:block;width:100%;height:100%;margin:0;resize:none;border:0;outline:0;padding:22px clamp(16px,3vw,36px) 30vh;background:var(--soft);color:var(--ink);font:15px/1.75 var(--mono);font-variant-ligatures:none;tab-size:4;caret-color:var(--coral);overflow:auto}
+textarea.ed{grid-row:2;grid-column:1;display:block;width:100%;height:100%;margin:0;resize:none;border:0;outline:0;padding:22px clamp(16px,3vw,36px) 30vh;background:var(--soft);color:var(--ink);font:var(--ed-size,15px)/1.75 var(--mono);font-variant-ligatures:none;tab-size:4;caret-color:var(--coral);overflow:auto}
 /* Inactive tabs share the grid cell and are only made invisible: display:none or a change of position makes Firefox drop the text box's undo history */
 textarea.ed[hidden]{display:block;visibility:hidden}
 textarea.ed:focus-visible{outline:0;box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--blue) 55%,transparent)}
@@ -325,6 +325,7 @@ kbd{font:600 13px/1 var(--mono);padding:4px 7px;border-radius:6px;background:var
         <hr>
         <button type="button" data-file="md"><svg class="i" aria-hidden="true"><use href="#i-dl"/></svg>Download .md</button>
         <button type="button" data-file="html"><svg class="i" aria-hidden="true"><use href="#i-dl"/></svg>Download .html</button>
+        <button type="button" data-file="pdf"><svg class="i" aria-hidden="true"><use href="#i-dl"/></svg>Export PDF…<span class="k mod-kp">Ctrl+P</span></button>
       </div>
     </details>
     <button type="button" class="btn ghost ib" id="b-set" aria-label="Settings" title="Settings"><svg class="i" aria-hidden="true"><use href="#i-sliders"/></svg></button>
@@ -431,6 +432,7 @@ kbd{font:600 13px/1 var(--mono);padding:4px 7px;border-radius:6px;background:var
         <label class="row"><input type="checkbox" id="o-breaks"> Treat a single line break as a new line</label>
         <label class="row"><input type="checkbox" id="o-spell"> Check spelling in the editor</label>
         <div class="row col"><label for="o-size">Preview text size</label><span><input type="range" id="o-size" min="13" max="22" step="1"> <output id="o-size-v" for="o-size"></output></span></div>
+        <div class="row col"><label for="o-esize">Editor text size</label><span><input type="range" id="o-esize" min="12" max="22" step="1"> <output id="o-esize-v" for="o-esize"></output></span></div>
       </section>
       <section>
         <h3>Clean</h3>
@@ -455,6 +457,7 @@ kbd{font:600 13px/1 var(--mono);padding:4px 7px;border-radius:6px;background:var
           <dt><kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>F</kbd></dt><dd>Beautify</dd>
           <dt><kbd class="mod">Ctrl</kbd> <kbd>S</kbd></dt><dd>Save to the file</dd>
           <dt><kbd class="mod">Ctrl</kbd> <kbd>Shift</kbd> <kbd>S</kbd></dt><dd>Save as a new file</dd>
+          <dt><kbd class="mod">Ctrl</kbd> <kbd>P</kbd></dt><dd>Export as PDF, or print</dd>
           <dt><kbd class="mod">Ctrl</kbd> <kbd>F</kbd></dt><dd>Search the preview (press again for the browser's own search)</dd>
           <dt><kbd>Enter</kbd> / <kbd>Shift</kbd> <kbd>Enter</kbd></dt><dd>Next or previous match while searching</dd>
           <dt><kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>N</kbd></dt><dd>New document in a new tab</dd>
@@ -555,7 +558,7 @@ Write Markdown on the left and watch it render on the right. This is a **sample 
 
 - **Clean** fixes messy whitespace, bullets, numbering and headings.
 - **Beautify** cleans, then reformats everything with Prettier.
-- Copy the result as Markdown, HTML or formatted text, or download it.
+- Copy the result as Markdown, HTML or formatted text, download it, or export it as a PDF.
 - Drop a `.md` file anywhere on the page to open it. ~~Uploading~~ is not needed.
 
 > Tip: tick a box in the list below and the Markdown changes with it.
@@ -772,14 +775,14 @@ function clean(src,on){
 
 /* ---------- preferences ---------- */
 const PALS=['bright','ocean','sunset','mono'];
-const DEF={rules:Object.fromEntries(RULES.map(r=>[r[0],!!r[2]])),wrap:'preserve',width:80,breaks:false,pal:'bright',size:16,view:'split',split:50,splitV:50,sync:true,spell:true,findCase:false};
+const DEF={rules:Object.fromEntries(RULES.map(r=>[r[0],!!r[2]])),wrap:'preserve',width:80,breaks:false,pal:'bright',size:16,edSize:15,view:'split',split:50,splitV:50,sync:true,spell:true,findCase:false};
 let P;
 try{const j=JSON.parse(store.get(K.prefs)||'{}');P={...DEF,...j,rules:{...DEF.rules,...(j.rules||{})}}}catch{P=structuredClone(DEF)}
 if(!PALS.includes(P.pal)) P.pal='bright';
 if(!['edit','split','view'].includes(P.view)) P.view='split';
 if(!['preserve','always','never'].includes(P.wrap)) P.wrap='preserve';
 const clamp=(v,a,b,d)=>Number.isFinite(+v)?Math.min(b,Math.max(a,+v)):d;
-P.split=clamp(P.split,20,80,50);P.splitV=clamp(P.splitV,20,80,50);P.size=clamp(P.size,13,22,16);P.width=clamp(P.width,40,200,80);
+P.split=clamp(P.split,20,80,50);P.splitV=clamp(P.splitV,20,80,50);P.size=clamp(P.size,13,22,16);P.edSize=clamp(P.edSize,12,22,15);P.width=clamp(P.width,40,200,80);
 const savePrefs=()=>store.set(K.prefs,JSON.stringify(P));
 
 /* ---------- preview ---------- */
@@ -1138,6 +1141,7 @@ function pos(){
   const s=ed.selectionStart, before=ed.value.slice(0,s);
   let ln=1;for(let i=before.indexOf('\n');i>=0;i=before.indexOf('\n',i+1))ln++;
   $('#s-pos').textContent=`Ln ${ln}, Col ${s-before.lastIndexOf('\n')}`;
+  posSave();
 }
 
 /* ---------- toast, copy, files ---------- */
@@ -1168,20 +1172,47 @@ function exportFragment(){
 }
 const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function docTitle(){return art.querySelector('h1')?.textContent.trim()||cur.name.replace(/\.[^.]+$/,'')||'Document'}
-function exportDoc(){
+// Paper version, for exportPdf: always the light colours, the full page width, and nothing that scrolls or is cut by a page break.
+const PRINT_CSS=`
+:root{color-scheme:light;font-size:11pt;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+@page{margin:16mm}
+.md{width:auto;padding:0;line-height:1.6;orphans:3;widows:3}
+h1,h2,h3,h4,h5,h6{break-after:avoid;break-inside:avoid}
+/* A table moves whole to the next page; only one taller than a page is split, between rows, with its header repeated */
+.tw,pre,blockquote,tr,img{break-inside:avoid}
+thead{display:table-header-group}
+/* keepTables() puts a table and the heading and text that introduce it in one .keep */
+.keep{break-inside:avoid}
+.tw.tall{break-inside:auto}
+.keep>:not(:last-child){break-after:avoid}
+.md>.keep:first-child>:first-child{margin-top:0}
+pre{overflow:visible;white-space:pre-wrap;overflow-wrap:anywhere;padding:14px 16px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+pre[data-lang]{padding-top:38px}
+pre code{white-space:inherit}
+/* The frame is drawn by the cells, so a split table leaves no empty frame at the foot of a page */
+.tw{overflow:visible;border:0;border-radius:0}
+th{border-top:1px solid var(--rule)}
+:is(th,td):first-child{border-left:1px solid var(--rule)}
+:is(th,td):last-child{border-right:1px solid var(--rule)}
+tbody tr:last-child td{border-bottom:1px solid var(--rule)}
+.tw.wide{font-size:.85em}
+.tw.wide :is(th,td){padding:.45em .55em;overflow-wrap:anywhere}
+img{max-height:220mm;object-fit:contain}
+`;
+function exportDoc(print){
   const css=PCSS.replace(/:host\(([^)]*)\)/g,':root$1').replace(/:host/g,':root');
   return `<!DOCTYPE html>
 <html lang="en" data-pal="${P.pal}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light dark">
+<meta name="color-scheme" content="${print?'light':'light dark'}">
 <title>${esc(docTitle())}</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
 <style>${css}
 body{margin:0;background:var(--pbg);color:var(--ink)}
 .md{padding-bottom:64px}
-</style>
+${print?PRINT_CSS:''}</style>
 </head>
 <body>
 <article class="md">
@@ -1225,6 +1256,35 @@ function saveTabs(){
   store.set(K.win+winId,JSON.stringify({active:cur?.id,tabs:tabs.map(t=>({id:t.id,name:t.name,fileKey:t.fileKey,savedHash:t.savedHash,mtime:t.mtime,openedAt:t.openedAt,changedAt:t.changedAt}))}));
   announce();
 }
+// Where each document was left (scroll in both panes, caret), kept per file so that a reload, or opening
+// the file again later, goes back there. Files opened without file access are known by name.
+const POS='mdstudio:pos';
+const posKey=t=>t.fileKey.startsWith('n:')?'n:'+t.name:t.fileKey;
+const posRead=()=>{try{const a=JSON.parse(store.get(POS)||'{}');return a&&typeof a==='object'?a:{}}catch{return {}}};
+let posT=0;
+const posSave=()=>{clearTimeout(posT);posT=setTimeout(posFlush,400)};
+function posFlush(){
+  clearTimeout(posT);
+  const t=cur;if(!t||!ed||!winId) return;
+  const w=t.want;
+  if(w){t.scroll=w.e;t.pscroll=w.v}
+  else{if(ed.offsetParent!==null)t.scroll=ed.scrollTop;if(pvw.offsetParent!==null)t.pscroll=pvw.scrollTop}
+  const a=posRead();
+  a[posKey(t)]={e:Math.round(t.scroll),v:Math.round(t.pscroll),s:[ed.selectionStart,ed.selectionEnd],at:Date.now()};
+  const ks=Object.keys(a);
+  if(ks.length>300){ks.sort((x,y)=>(+a[y]?.at||0)-(+a[x]?.at||0));for(const k of ks.slice(300))delete a[k]}
+  store.set(POS,JSON.stringify(a));
+}
+// Put the current tab back where it was left. Fonts, images and layout changes move things after the first
+// try, so it is tried again on those until the person scrolls, clicks or types.
+function posApply(){
+  const t=cur, w=t?.want;if(!w) return;
+  if(w.s){const n=ed.value.length;ed.setSelectionRange(Math.min(w.s[0],n),Math.min(w.s[1],n));w.s=null;pos()}
+  if(pvw.offsetParent!==null&&!(P.sync&&main.dataset.view==='split')) pvw.scrollTop=w.v;
+  if(ed.offsetParent!==null) ed.scrollTop=w.e;
+}
+const posLater=()=>{if(cur?.want)requestAnimationFrame(posApply)};
+for(const ev of ['pointerdown','wheel','keydown','touchstart']) main.addEventListener(ev,()=>{if(cur?.want){cur.want=null;posSave()}},{capture:true,passive:true});
 function untitled(){
   const used=new Set(tabs.map(t=>t.name));
   for(let i=1;;i++){const n=i===1?'untitled.md':`untitled-${i}.md`;if(!used.has(n))return n}
@@ -1239,7 +1299,7 @@ function makeEd(id,text){
   t.addEventListener('keydown',edKeys);
   t.addEventListener('input',()=>{queue();pos()});
   for(const ev of ['keyup','click','select','focus']) t.addEventListener(ev,pos);
-  t.addEventListener('scroll',()=>{if(t!==ed) return;syncFrom(t,pvw);if(cur.marks.length)chgIn.style.translate=`0 ${-t.scrollTop}px`},{passive:true});
+  t.addEventListener('scroll',()=>{if(t!==ed) return;syncFrom(t,pvw);posSave();if(cur.marks.length)chgIn.style.translate=`0 ${-t.scrollTop}px`},{passive:true});
   edPane.insertBefore(t,chg);
   return t;
 }
@@ -1255,6 +1315,8 @@ function addTab(name,text,o={}){
   const tab={id,name,el:makeEd(id,text),btn:b,scroll:0,pscroll:0,
     fileKey:o.fileKey||'u:'+id,savedHash:o.savedHash??hash(text),mtime:o.mtime||0,handle:o.handle||null,openedAt:o.openedAt||Date.now(),changedAt:o.changedAt||0,
     marks:[],prev:text,sent:text,dirty:false};
+  const sp=posRead()[posKey(tab)];
+  if(sp&&typeof sp==='object'){tab.scroll=+sp.e||0;tab.pscroll=+sp.v||0;tab.want={e:tab.scroll,v:tab.pscroll,s:Array.isArray(sp.s)?sp.s.map(x=>+x||0):null}}
   const at=o.at??tabs.length;
   tabs.splice(at,0,tab);
   tabsEl.insertBefore(b,tabsEl.children[at]||null);
@@ -1294,13 +1356,14 @@ function commit(tab){
 function activate(tab,focus){
   if(!tab) return;
   if(cur!==tab){
-    if(cur){cur.scroll=ed.scrollTop;cur.pscroll=pvw.scrollTop;commit(cur);ed.hidden=true}
+    if(cur){posFlush();cur.want=null;commit(cur);ed.hidden=true}
     cur=tab;ed=tab.el;ed.hidden=false;
     T.classList.remove('show');closeMenus();
     for(const t of tabs){t.btn.setAttribute('aria-selected',String(t===tab));t.btn.tabIndex=t===tab?0:-1}
     $('#s-file').textContent=tab.name;
     hush();render();
     ed.scrollTop=tab.scroll;pvw.scrollTop=tab.pscroll;
+    posApply();
     drawEdMarks();pos();saveTabs();updateNote();
     tab.btn.scrollIntoView({block:'nearest',inline:'nearest'});
   }
@@ -1310,6 +1373,9 @@ function activate(tab,focus){
 function closeTab(tab=cur,quietly){
   const i=tabs.indexOf(tab);if(i<0) return;
   const text=tab.el.value, wasCur=tab===cur;
+  if(wasCur) posFlush();
+  // Remember the file after the tab closes so that opening it again finds the same fileKey, and its place.
+  if(tab.handle) idb.put('c:'+tab.fileKey,{id:'c:'+tab.fileKey,fileKey:tab.fileKey,handle:tab.handle,at:Date.now()}).catch(()=>{});
   tabs.splice(i,1);tab.btn.remove();tab.el.remove();store.del(docKey(tab.id));idb.del(tab.id).catch(()=>{});
   if(wasCur){cur=null;ed=null}
   if(!tabs.length) addTab(untitled(),'');
@@ -1544,7 +1610,7 @@ addEventListener('beforeunload',e=>{
   if(cur) commit(cur);
   if(tabs.some(t=>t.dirty&&!shared(t))){e.preventDefault();e.returnValue=''}
 });
-addEventListener('pagehide',()=>{if(cur)commit(cur);saveTabs();bc?.postMessage({t:'bye',from:winId})});
+addEventListener('pagehide',()=>{if(cur){posFlush();commit(cur)}saveTabs();bc?.postMessage({t:'bye',from:winId})});
 
 /* ---------- files ---------- */
 const FS=!!window.showSaveFilePicker;
@@ -1562,11 +1628,64 @@ function download(kind,quiet){
   if(!quiet) toast('Downloaded '+name);
   return name;
 }
+// PDF: the browser's print window, on a paper version of the document in a hidden frame. The text stays selectable and links work.
+let pdfFrame=null;
+// Group each table with everything back to its heading, so a page break cannot come between them. With no heading,
+// or when the group would not fit on a page (245mm: Letter, the shorter paper), only the block just above the table is kept with it.
+function keepTables(d){
+  const max=245*96/25.4, isH=e=>/^H[1-6]$/.test(e.tagName);
+  for(const t of d.querySelectorAll('.tw')){
+    const g=[];let e=t.previousElementSibling, head=false;
+    for(;e&&(isH(e)||!head&&/^(P|UL|OL|DL|BLOCKQUOTE)$/.test(e.tagName));e=e.previousElementSibling){g.unshift(e);head||=isH(e)}
+    if(!g.length) continue;
+    const th=t.getBoundingClientRect();
+    // Taller than an A4 page (265mm): it has to split, so let it start right under its text.
+    t.classList.toggle('tall',th.height>265*96/25.4);
+    const h=th.bottom-g[0].getBoundingClientRect().top;
+    // A table taller than a page is split anyway: there only the text above it has to fit.
+    if(!head||(th.height>max?h-th.height>max/2:h>max)) g.splice(0,g.length-1);
+    const k=d.createElement('div');k.className='keep';
+    g[0].before(k);k.append(...g,t);
+  }
+}
+async function exportPdf(){
+  render();
+  if(!ed.value.trim()){toast('Nothing to export yet');return}
+  pdfFrame?.remove();
+  const f=pdfFrame=document.createElement('iframe'), name=baseName();
+  f.title='PDF export';f.tabIndex=-1;f.setAttribute('aria-hidden','true');
+  // Laid out at the width of an A4 page inside its margins (178mm); display:none would leave the fonts unloaded.
+  f.style.cssText='position:fixed;left:-9999px;top:0;width:178mm;height:250mm;border:0;visibility:hidden';
+  const wait=(p,ms)=>Promise.race([p,new Promise(ok=>setTimeout(ok,ms))]);
+  const loaded=new Promise(ok=>f.addEventListener('load',ok,{once:true}));
+  f.srcdoc=exportDoc(true).replace(/(<img\b[^>]*?)\sloading="[^"]*"/g,'$1');
+  document.body.append(f);
+  toast('In the print window, choose "Save as PDF" as the printer');
+  await wait(loaded,10000);
+  if(f!==pdfFrame) return;
+  const w=f.contentWindow, d=w.document;
+  d.querySelectorAll('details').forEach(x=>{x.open=true});
+  d.querySelectorAll('input').forEach(x=>{x.disabled=false}); // disabled boxes print grey
+  d.body.getBoundingClientRect();
+  await wait(d.fonts.ready,4000);
+  if(f!==pdfFrame) return;
+  d.querySelectorAll('.tw').forEach(t=>t.classList.toggle('wide',t.scrollWidth>t.clientWidth+1));
+  keepTables(d);
+  // The browser suggests the title as the file name.
+  const title=document.title;
+  const done=()=>{document.title=title;setTimeout(()=>{f.remove();if(pdfFrame===f)pdfFrame=null},1000)};
+  w.addEventListener('afterprint',done,{once:true});
+  d.title=document.title=name;
+  try{w.focus();w.print()}catch{done();toast('This browser blocked the print window')}
+}
 // The fileKey of a file already open in this or another window, or a new one.
 async function fileKeyFor(h,except){
   const same=x=>x?.name===h.name&&x.isSameEntry(h).catch(()=>false);
   for(const t of tabs) if(t!==except&&await same(t.handle)) return t.fileKey;
-  try{for(const e of await idb.all()) if(e?.id!==except?.id&&await same(e?.handle)) return e.fileKey}catch{}
+  try{
+    const es=(await idb.all()).filter(e=>e?.id!==except?.id).sort((a,b)=>String(a.id).startsWith('c:')-String(b.id).startsWith('c:'));
+    for(const e of es) if(await same(e?.handle)) return e.fileKey;
+  }catch{}
   return 'f:'+newId();
 }
 // Save to the tab's file, or ask where (Save as). Without file access (not Chrome or Edge) it downloads instead.
@@ -1666,6 +1785,7 @@ function fileAction(k){
   else if(k==='save') save();
   else if(k==='saveas') save(cur,true);
   else if(k==='sample') activate(tabs.find(t=>t.name==='sample.md'&&t.el.value===SAMPLE)||addTab('sample.md',SAMPLE));
+  else if(k==='pdf') exportPdf();
   else download(k);
 }
 
@@ -1747,7 +1867,7 @@ async function beautify(){
 
 /* ---------- layout ---------- */
 function setView(v){
-  P.view=v;main.dataset.view=v;map=null;
+  P.view=v;main.dataset.view=v;map=null;posLater();
   for(const b of $$('.seg button')) b.setAttribute('aria-pressed',String(b.dataset.view===v));
   savePrefs();
 }
@@ -1841,12 +1961,13 @@ function interp(y,F,T){
   while(hi-lo>1){const mid=(lo+hi)>>1;if(F[mid]<=y)lo=mid;else hi=mid}
   return T[lo]+(y-F[lo])*(T[hi]-T[lo])/(F[hi]-F[lo]);
 }
-new ResizeObserver(()=>{map=null;if(cur?.marks.length)drawEdMarks()}).observe(main);
-art.addEventListener('load',()=>{map=null},true);
-document.fonts?.addEventListener?.('loadingdone',()=>{map=null});
+new ResizeObserver(()=>{map=null;if(cur?.marks.length)drawEdMarks();posLater()}).observe(main);
+art.addEventListener('load',()=>{map=null;posLater()},true);
+document.fonts?.addEventListener?.('loadingdone',()=>{map=null;posLater()});
+document.fonts?.ready?.then(posLater);
 // Pause scroll syncing while a tab switch restores both scroll positions.
 function hush(){quiet=true;clearTimeout(quietT);quietT=setTimeout(()=>{quiet=null},80)}
-pvw.addEventListener('scroll',()=>syncFrom(pvw,ed),{passive:true});
+pvw.addEventListener('scroll',()=>{syncFrom(pvw,ed);posSave()},{passive:true});
 
 /* ---------- menus, dialog, theme ---------- */
 const closeMenus=keep=>{for(const d of $$('details.menu[open]')) if(d!==keep) d.open=false};
@@ -1876,10 +1997,11 @@ $('#b-theme').addEventListener('click',()=>{
 });
 addEventListener('storage',e=>{if(e.key==='color-scheme') meta.content=e.newValue??'light dark'});
 
-const oSize=$('#o-size'), oSizeV=$('#o-size-v');
+const oSize=$('#o-size'), oSizeV=$('#o-size-v'), oESize=$('#o-esize'), oESizeV=$('#o-esize-v');
 $('#b-set').addEventListener('click',()=>{
   $('#o-breaks').checked=P.breaks;$('#o-spell').checked=P.spell;
   oSize.value=P.size;oSizeV.textContent=P.size+' px';
+  oESize.value=P.edSize;oESizeV.textContent=P.edSize+' px';
   $('#o-wrap').value=P.wrap;$('#o-width').value=P.width;
   for(const [id] of RULES) $('#r-'+id).checked=!!P.rules[id];
   dlg.showModal();
@@ -1890,6 +2012,7 @@ dlg.addEventListener('close',savePrefs);
 $('#o-breaks').addEventListener('change',e=>{P.breaks=e.target.checked;render()});
 $('#o-spell').addEventListener('change',e=>{P.spell=e.target.checked;for(const t of tabs)t.el.spellcheck=P.spell});
 oSize.addEventListener('input',()=>{P.size=+oSize.value;oSizeV.textContent=P.size+' px';host.style.setProperty('--pv-size',P.size+'px');map=null});
+oESize.addEventListener('input',()=>{P.edSize=+oESize.value;oESizeV.textContent=P.edSize+' px';document.documentElement.style.setProperty('--ed-size',P.edSize+'px');map=null;if(cur?.marks.length)drawEdMarks()});
 $('#o-wrap').addEventListener('change',e=>{P.wrap=e.target.value});
 $('#o-width').addEventListener('change',e=>{P.width=clamp(e.target.value,40,200,80);e.target.value=P.width});
 {
@@ -1901,7 +2024,7 @@ $('#o-width').addEventListener('change',e=>{P.width=clamp(e.target.value,40,200,
     l.append(c,label);box.append(l);
   }
 }
-if(/Mac|iPhone|iPad/.test(navigator.userAgent)){for(const k of $$('.mod'))k.textContent='⌘';for(const k of $$('.mod-k'))k.textContent='⌘S';for(const k of $$('.mod-ks'))k.textContent='⇧⌘S'}
+if(/Mac|iPhone|iPad/.test(navigator.userAgent)){for(const k of $$('.mod'))k.textContent='⌘';for(const k of $$('.mod-k'))k.textContent='⌘S';for(const k of $$('.mod-ks'))k.textContent='⇧⌘S';for(const k of $$('.mod-kp'))k.textContent='⌘P'}
 
 /* ---------- keyboard ---------- */
 let tabOut=false;
@@ -1919,6 +2042,7 @@ function edKeys(e){
 document.addEventListener('keydown',e=>{
   const mod=e.ctrlKey||e.metaKey;
   if(mod&&!e.altKey&&e.key.toLowerCase()==='s'){e.preventDefault();save(cur,e.shiftKey)}
+  else if(mod&&!e.shiftKey&&!e.altKey&&e.key.toLowerCase()==='p'){e.preventDefault();exportPdf()}
   else if(mod&&!e.shiftKey&&!e.altKey&&e.key.toLowerCase()==='f'&&document.activeElement!==fIn){e.preventDefault();openFind()}
   else if(e.altKey&&e.shiftKey&&e.code==='KeyF'){e.preventDefault();beautify()}
   else if(e.altKey&&e.shiftKey&&e.code==='KeyC'){e.preventDefault();runClean()}
@@ -1948,6 +2072,7 @@ addEventListener('drop',e=>{
 applySplits();
 host.dataset.pal=P.pal;
 host.style.setProperty('--pv-size',P.size+'px');
+document.documentElement.style.setProperty('--ed-size',P.edSize+'px');
 $('#b-sync').setAttribute('aria-pressed',String(P.sync));
 const pr=$(`input[name=pal][value="${P.pal}"]`);if(pr)pr.checked=true;
 setView(P.view);
@@ -1982,6 +2107,8 @@ async function start(){
     let legacy=null;try{legacy=JSON.parse(store.get(K.tabs)||'null')}catch{}
     if(Array.isArray(legacy?.list)){adopted.push(...legacy.list);gone.push(K.tabs)}
     const hs=new Map();try{for(const e of await idb.all()) if(e?.id) hs.set(e.id,e)}catch{}
+    const closed=[...hs.values()].filter(e=>String(e.id).startsWith('c:')).sort((a,b)=>(+b.at||0)-(+a.at||0));
+    for(const e of closed.slice(200)) idb.del(e.id).catch(()=>{});
     // Copies of one file left by several windows were mirrored while those windows were open,
     // so the most recently changed copy has every edit: keep it and drop the others.
     const all=[...(own?.tabs||[]).map(t=>[t,false]),...adopted.map(t=>[t,true])], best=new Map();
