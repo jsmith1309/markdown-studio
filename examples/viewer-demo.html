@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Viewer demo: an app that shows reports</title>
+<style>
+body{max-width:900px;margin:0 auto;padding:32px 20px;font:16px/1.6 system-ui,sans-serif}
+button{font:inherit;padding:8px 14px;margin:0 8px 8px 0}
+#out{min-height:1.6em;font-weight:600}
+#here{height:520px;border:1px solid #8886;border-radius:10px;overflow:hidden}
+#here:empty{display:none}
+</style>
+</head>
+<body>
+<h1>An app that shows reports</h1>
+<p>Every way to use the Markdown Studio viewer. Serve the project folder over http (<code>python -m http.server</code>) and open this page there. The source of this page is the example to copy from.</p>
+
+<h2>A link</h2>
+<p><a id="link" href="../index.html?view&amp;src=examples/reports/quarter.md" target="_blank">Quarter results</a> needs no script: the viewer reads the file itself.</p>
+
+<h2>A window</h2>
+<p>
+  <button type="button" id="open">Open a report</button>
+  <button type="button" id="fetch">Fetch, then open</button>
+  <button type="button" id="update">Send a newer version</button>
+</p>
+
+<h2>Inside this page</h2>
+<p><button type="button" id="embed">Embed a report</button></p>
+<div id="here"></div>
+<p id="out" role="status"></p>
+
+<script src="../mdstudio-viewer.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const say = text => { $('out').textContent = text; };
+const explain = e => say(e.code === 'blocked' ? 'Allow pop-ups for this site, then press the button again.' : `The report did not open: ${e.message}`);
+const notes = n => `# Notes of the day\n\n${Array.from({length: n}, (_, i) => `- **10:${String(i).padStart(2, '0')}** note ${i + 1}`).join('\n')}\n`;
+let notesWindow, count = 3;
+
+// The text is at hand.
+$('open').onclick = async () => {
+  try {
+    notesWindow = await MarkdownStudio.openReport({text: notes(count), title: 'Notes of the day', name: 'notes.md'});
+    say('Opened.');
+  } catch (e) { explain(e); }
+};
+
+// The text still has to be fetched: pass the promise, so that the window opens in the click itself.
+$('fetch').onclick = () => {
+  const file = new URL('reports/quarter.md', location.href);
+  const text = fetch(file).then(r => { if (!r.ok) throw new Error(`error ${r.status}`); return r.text(); });
+  MarkdownStudio.openReport({text, title: 'Quarter results', name: 'quarter.md', base: file, palette: 'ocean'}).then(() => say('Opened.'), explain);
+};
+
+// The same window gets the new text and keeps its place.
+$('update').onclick = async () => {
+  if (!notesWindow) return say('Open a report first.');
+  try { await notesWindow.update({text: notes(++count)}); say(`Sent version with ${count} notes.`); } catch (e) { explain(e); }
+};
+
+$('embed').onclick = async () => {
+  $('here').replaceChildren();
+  try { await MarkdownStudio.embedReport($('here'), {text: notes(5), title: 'Notes of the day', name: 'notes.md'}); say('Embedded.'); } catch (e) { explain(e); }
+};
+</script>
+</body>
+</html>

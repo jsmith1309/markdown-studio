@@ -4,13 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<script>try{document.querySelector('meta[name="color-scheme"]').content=localStorage.getItem('color-scheme')??'light dark'}catch(e){}</script>
+<script>
+{ // Set the mode (?view: the read-only viewer) and the theme before anything is drawn.
+  const q=new URLSearchParams(location.search), view=q.has('view'), ok=t=>t==='light'||t==='dark'?t:null;
+  let mine=null, saved=null;
+  if(view){document.documentElement.dataset.mode='view';try{mine=ok(sessionStorage.getItem('mdstudio:view:theme'))}catch{}}
+  try{saved=localStorage.getItem('color-scheme')}catch{}
+  document.querySelector('meta[name="color-scheme"]').content=mine??(view?ok(q.get('theme')):null)??saved??'light dark';
+}
+</script>
 <title>Markdown Studio</title>
 <meta name="description" content="Free Markdown editor with live preview. Clean, normalize and beautify Markdown, then copy it as Markdown, HTML or formatted text, or download it. Light and dark themes.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%232443ff'/%3E%3Cpath d='M7 22V10l4.5 5.5L16 10v12M22.5 10v12m-4-4 4 4 4-4' fill='none' stroke='%23fff' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="vendor/fonts.css">
 <style>
 :root{
   color-scheme:light dark;
@@ -254,6 +260,27 @@ kbd{font:600 13px/1 var(--mono);padding:4px 7px;border-radius:6px;background:var
 }
 @media (max-width:560px){.brand span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#s-chars,#s-lines{display:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+
+/* Viewer mode (index.html?view): one report from another app, read-only */
+html:not([data-mode=view]) .vw-only,[data-mode=view] :is(.ed-only,.ed-pane,.gut){display:none!important}
+[data-mode=view] body{grid-template-rows:auto minmax(0,1fr) auto}
+[data-mode=view] main{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important}
+[data-mode=view] .pv-pane{grid-template-rows:minmax(0,1fr)}
+[data-mode=view] .top{flex-wrap:nowrap;padding-block:7px}
+[data-mode=view] .brand{font-size:18px;line-height:1.25}
+[data-mode=view] .brand span{position:static;width:auto;height:auto;clip-path:none;overflow:hidden;text-overflow:ellipsis}
+[data-mode=view] .logo{width:26px;height:26px}
+[data-mode=view] .acts{flex:none;margin-left:auto}
+[data-mode=view] .top .tog[aria-pressed=true]{background:#fff;color:#1d36e0!important}
+[data-mode=view]:not([data-report]) :is(.has-doc,.status>*){visibility:hidden}
+.from{margin:0;padding:3px 10px;border-radius:8px;background:rgb(255 255 255 / .15);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.from[hidden]{display:none}
+.vmsg{position:absolute;inset:0;z-index:12;display:grid;place-content:center;justify-items:center;gap:10px;padding:24px;background:var(--panel);text-align:center}
+.vmsg[hidden]{display:none}
+.vmsg h2{margin:0;font:700 24px/1.2 var(--display)}
+.vmsg p{margin:0;max-width:56ch;color:var(--mute);overflow-wrap:anywhere}
+.vmsg .ab{margin-top:8px}
+@media (max-width:760px){[data-mode=view] .top{flex-wrap:wrap}}
 </style>
 </head>
 <body>
@@ -294,14 +321,15 @@ kbd{font:600 13px/1 var(--mono);padding:4px 7px;border-radius:6px;background:var
 <header class="top">
   <h1 class="brand">
     <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#ffc93d"/><path d="M7 22V10l4.5 5.5L16 10v12M22.5 10v12m-4-4 4 4 4-4" fill="none" stroke="#17181f" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    <span>Markdown Studio</span>
+    <span id="b-title">Markdown Studio</span>
   </h1>
-  <div class="seg" role="group" aria-label="Layout">
+  <p class="from vw-only" id="v-from" hidden></p>
+  <div class="seg ed-only" role="group" aria-label="Layout">
     <button type="button" data-view="edit" aria-pressed="false">Write</button>
     <button type="button" data-view="split" aria-pressed="true">Split</button>
     <button type="button" data-view="view" aria-pressed="false">Preview</button>
   </div>
-  <div class="acts">
+  <div class="acts has-doc">
     <button type="button" class="btn mint" id="b-clean" title="Fix whitespace, bullets, numbering and headings (Alt+Shift+C)"><svg class="i" aria-hidden="true"><use href="#i-spark"/></svg><span class="lbl">Clean</span></button>
     <button type="button" class="btn sun" id="b-beaut" title="Clean, then reformat with Prettier (Alt+Shift+F)"><svg class="i" aria-hidden="true"><use href="#i-wand"/></svg><span class="lbl">Beautify</span></button>
     <details class="menu">
@@ -313,16 +341,16 @@ kbd{font:600 13px/1 var(--mono);padding:4px 7px;border-radius:6px;background:var
       </div>
     </details>
     <details class="menu">
-      <summary class="btn ghost"><svg class="i" aria-hidden="true"><use href="#i-file"/></svg><span class="lbl">File</span><svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+      <summary class="btn ghost"><svg class="i" aria-hidden="true"><use href="#i-file"/></svg><span class="lbl"><span class="ed-only">File</span><span class="vw-only">Download</span></span><svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
       <div class="pop">
-        <button type="button" data-file="open"><svg class="i" aria-hidden="true"><use href="#i-open"/></svg>Open files…</button>
-        <button type="button" data-file="new"><svg class="i" aria-hidden="true"><use href="#i-new"/></svg>New document<span class="k">Alt+Shift+N</span></button>
-        <button type="button" data-file="sample"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg>Open the sample</button>
-        <button type="button" data-file="close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg>Close this tab<span class="k">Alt+Shift+W</span></button>
-        <hr>
-        <button type="button" data-file="save"><svg class="i" aria-hidden="true"><use href="#i-save"/></svg>Save<span class="k mod-k">Ctrl+S</span></button>
-        <button type="button" data-file="saveas"><svg class="i" aria-hidden="true"><use href="#i-save"/></svg>Save as…<span class="k mod-ks">Ctrl+Shift+S</span></button>
-        <hr>
+        <button type="button" class="ed-only" data-file="open"><svg class="i" aria-hidden="true"><use href="#i-open"/></svg>Open files…</button>
+        <button type="button" class="ed-only" data-file="new"><svg class="i" aria-hidden="true"><use href="#i-new"/></svg>New document<span class="k">Alt+Shift+N</span></button>
+        <button type="button" class="ed-only" data-file="sample"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg>Open the sample</button>
+        <button type="button" class="ed-only" data-file="close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg>Close this tab<span class="k">Alt+Shift+W</span></button>
+        <hr class="ed-only">
+        <button type="button" class="ed-only" data-file="save"><svg class="i" aria-hidden="true"><use href="#i-save"/></svg>Save<span class="k mod-k">Ctrl+S</span></button>
+        <button type="button" class="ed-only" data-file="saveas"><svg class="i" aria-hidden="true"><use href="#i-save"/></svg>Save as…<span class="k mod-ks">Ctrl+Shift+S</span></button>
+        <hr class="ed-only">
         <button type="button" data-file="md"><svg class="i" aria-hidden="true"><use href="#i-dl"/></svg>Download .md</button>
         <button type="button" data-file="html"><svg class="i" aria-hidden="true"><use href="#i-dl"/></svg>Download .html</button>
         <button type="button" data-file="pdf"><svg class="i" aria-hidden="true"><use href="#i-dl"/></svg>Export PDF…<span class="k mod-kp">Ctrl+P</span></button>
@@ -336,7 +364,7 @@ kbd{font:600 13px/1 var(--mono);padding:4px 7px;border-radius:6px;background:var
   </div>
 </header>
 
-<div class="tabzone">
+<div class="tabzone ed-only">
 <div class="tabbar">
   <div class="tabs" id="tabs" role="tablist" aria-label="Open documents"></div>
   <button type="button" class="tnew" id="b-newtab" aria-label="New document" title="New document (Alt+Shift+N)"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button>
@@ -374,7 +402,7 @@ kbd{font:600 13px/1 var(--mono);padding:4px 7px;border-radius:6px;background:var
   </section>
   <div class="gut" id="gut" role="separator" aria-orientation="vertical" aria-label="Resize the panes" aria-valuemin="20" aria-valuemax="80" aria-valuenow="50" tabindex="0" title="Drag to resize; double-click to reset"></div>
   <section class="pane pv-pane" aria-label="Preview">
-    <div class="phead">
+    <div class="phead ed-only">
       <span class="ptag">Preview</span>
       <div class="pals" role="radiogroup" aria-label="Preview colours">
         <label class="sw" title="Bright"><input type="radio" name="pal" value="bright" aria-label="Bright"><span style="--a:#2443ff;--b:#e0461f;--c:#08916f"></span></label>
@@ -402,6 +430,7 @@ kbd{font:600 13px/1 var(--mono);padding:4px 7px;border-radius:6px;background:var
         <button type="button" class="fb" id="f-x" aria-label="Close search" title="Close search (Esc)"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
       </div>
       <div class="pv-wrap" id="pvw"><div id="pv"></div></div>
+      <div class="vmsg vw-only" id="v-msg" role="status"><h2 id="v-msg-t"></h2><p id="v-msg-p"></p><button type="button" class="ab primary" id="v-msg-b" hidden>Try again</button></div>
     </div>
   </section>
 </main>
@@ -413,8 +442,8 @@ kbd{font:600 13px/1 var(--mono);padding:4px 7px;border-radius:6px;background:var
   <span id="s-lines"></span>
   <span id="s-read"></span>
   <span class="sp"></span>
-  <span id="s-pos"></span>
-  <span id="s-saved"></span>
+  <span class="ed-only" id="s-pos"></span>
+  <span class="ed-only" id="s-saved"></span>
 </footer>
 
 <div class="toast" id="toast" role="status"></div>
@@ -429,42 +458,44 @@ kbd{font:600 13px/1 var(--mono);padding:4px 7px;border-radius:6px;background:var
     <div class="db">
       <section>
         <h3>Preview</h3>
-        <label class="row"><input type="checkbox" id="o-breaks"> Treat a single line break as a new line</label>
-        <label class="row"><input type="checkbox" id="o-spell"> Check spelling in the editor</label>
+        <div class="row col vw-only" id="o-pal"><span>Colours</span></div>
+        <label class="row ed-only"><input type="checkbox" id="o-breaks"> Treat a single line break as a new line</label>
+        <label class="row ed-only"><input type="checkbox" id="o-spell"> Check spelling in the editor</label>
         <div class="row col"><label for="o-size">Preview text size</label><span><input type="range" id="o-size" min="13" max="22" step="1"> <output id="o-size-v" for="o-size"></output></span></div>
-        <div class="row col"><label for="o-esize">Editor text size</label><span><input type="range" id="o-esize" min="12" max="22" step="1"> <output id="o-esize-v" for="o-esize"></output></span></div>
+        <div class="row col ed-only"><label for="o-esize">Editor text size</label><span><input type="range" id="o-esize" min="12" max="22" step="1"> <output id="o-esize-v" for="o-esize"></output></span></div>
       </section>
       <section>
         <h3>Clean</h3>
         <p class="hint">What the Clean button fixes. Code blocks and front matter are never touched.</p>
         <div id="o-rules"></div>
       </section>
-      <section>
+      <section class="ed-only">
         <h3>Beautify</h3>
-        <p class="hint">Beautify runs Clean, then reformats the whole document with Prettier, which loads from the web on first use.</p>
+        <p class="hint">Beautify runs Clean, then reformats the whole document with Prettier.</p>
         <div class="row col"><label for="o-wrap">Line wrapping</label><select id="o-wrap"><option value="preserve">Keep lines as written</option><option value="always">Wrap at the width below</option><option value="never">One line per paragraph</option></select></div>
         <div class="row col"><label for="o-width">Wrap width, in characters</label><input type="number" id="o-width" min="40" max="200" step="1" inputmode="numeric"></div>
       </section>
       <section>
         <h3>Keyboard shortcuts</h3>
         <dl class="keys">
-          <dt><kbd class="mod">Ctrl</kbd> <kbd>B</kbd> / <kbd>I</kbd> / <kbd>E</kbd></dt><dd>Bold, italic, inline code</dd>
-          <dt><kbd class="mod">Ctrl</kbd> <kbd>K</kbd></dt><dd>Insert a link</dd>
-          <dt><kbd>Enter</kbd></dt><dd>Continues a list; on an empty item, ends it</dd>
-          <dt><kbd>Tab</kbd> / <kbd>Shift</kbd> <kbd>Tab</kbd></dt><dd>Indent or outdent lines</dd>
-          <dt><kbd>Esc</kbd> then <kbd>Tab</kbd></dt><dd>Move focus out of the editor</dd>
+          <dt class="ed-only"><kbd class="mod">Ctrl</kbd> <kbd>B</kbd> / <kbd>I</kbd> / <kbd>E</kbd></dt><dd class="ed-only">Bold, italic, inline code</dd>
+          <dt class="ed-only"><kbd class="mod">Ctrl</kbd> <kbd>K</kbd></dt><dd class="ed-only">Insert a link</dd>
+          <dt class="ed-only"><kbd>Enter</kbd></dt><dd class="ed-only">Continues a list; on an empty item, ends it</dd>
+          <dt class="ed-only"><kbd>Tab</kbd> / <kbd>Shift</kbd> <kbd>Tab</kbd></dt><dd class="ed-only">Indent or outdent lines</dd>
+          <dt class="ed-only"><kbd>Esc</kbd> then <kbd>Tab</kbd></dt><dd class="ed-only">Move focus out of the editor</dd>
           <dt><kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>C</kbd></dt><dd>Clean</dd>
           <dt><kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>F</kbd></dt><dd>Beautify</dd>
-          <dt><kbd class="mod">Ctrl</kbd> <kbd>S</kbd></dt><dd>Save to the file</dd>
-          <dt><kbd class="mod">Ctrl</kbd> <kbd>Shift</kbd> <kbd>S</kbd></dt><dd>Save as a new file</dd>
+          <dt class="ed-only"><kbd class="mod">Ctrl</kbd> <kbd>S</kbd></dt><dd class="ed-only">Save to the file</dd>
+          <dt class="ed-only"><kbd class="mod">Ctrl</kbd> <kbd>Shift</kbd> <kbd>S</kbd></dt><dd class="ed-only">Save as a new file</dd>
           <dt><kbd class="mod">Ctrl</kbd> <kbd>P</kbd></dt><dd>Export as PDF, or print</dd>
           <dt><kbd class="mod">Ctrl</kbd> <kbd>F</kbd></dt><dd>Search the preview (press again for the browser's own search)</dd>
           <dt><kbd>Enter</kbd> / <kbd>Shift</kbd> <kbd>Enter</kbd></dt><dd>Next or previous match while searching</dd>
-          <dt><kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>N</kbd></dt><dd>New document in a new tab</dd>
-          <dt><kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>W</kbd></dt><dd>Close the current tab</dd>
-          <dt><kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>←</kbd> / <kbd>→</kbd></dt><dd>Previous or next tab</dd>
-          <dt>Double-click a tab</dt><dd>Rename it</dd>
+          <dt class="ed-only"><kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>N</kbd></dt><dd class="ed-only">New document in a new tab</dd>
+          <dt class="ed-only"><kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>W</kbd></dt><dd class="ed-only">Close the current tab</dd>
+          <dt class="ed-only"><kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>←</kbd> / <kbd>→</kbd></dt><dd class="ed-only">Previous or next tab</dd>
+          <dt class="ed-only">Double-click a tab</dt><dd class="ed-only">Rename it</dd>
         </dl>
+        <p class="hint" id="o-ver" style="margin-top:22px"></p>
       </section>
     </div>
   </div>
@@ -612,18 +643,22 @@ Underlined heading
 Clean turns the line above into a normal `##` heading.
 </script>
 
-<script src="https://cdn.jsdelivr.net/npm/marked@15.0.7/marked.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/dompurify@3.5.0/dist/purify.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js"></script>
+<script src="vendor/marked.min.js"></script>
+<script src="vendor/purify.min.js"></script>
+<script src="vendor/highlight.min.js"></script>
 <script>
 {
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+// One number for the app and its helper mdstudio-viewer.js; raise both when what other apps see of the viewer changes.
+const VERSION='1.0.0', VIEW=document.documentElement.dataset.mode==='view';
 let ed=null;
 const main=$('#main'), gut=$('#gut'), pvw=$('#pvw'), host=$('#pv'), T=$('#toast'), dlg=$('#dlg');
+// A viewer window writes only the person's own settings, so reports never reach the editor's saved tabs.
+const mayStore=k=>!VIEW||k===K.prefs||k==='color-scheme';
 const store={
   get:k=>{try{return localStorage.getItem(k)}catch{return null}},
-  set:(k,v)=>{try{localStorage.setItem(k,v);return true}catch{return false}},
-  del:k=>{try{localStorage.removeItem(k)}catch{}}
+  set:(k,v)=>{if(!mayStore(k)) return true;try{localStorage.setItem(k,v);return true}catch{return false}},
+  del:k=>{if(mayStore(k)) try{localStorage.removeItem(k)}catch{}}
 };
 const K={doc:'mdstudio:doc',prefs:'mdstudio:prefs',name:'mdstudio:name',tabs:'mdstudio:tabs',win:'mdstudio:win:'};
 const docKey=id=>K.doc+':'+id;
@@ -783,7 +818,15 @@ if(!['edit','split','view'].includes(P.view)) P.view='split';
 if(!['preserve','always','never'].includes(P.wrap)) P.wrap='preserve';
 const clamp=(v,a,b,d)=>Number.isFinite(+v)?Math.min(b,Math.max(a,+v)):d;
 P.split=clamp(P.split,20,80,50);P.splitV=clamp(P.splitV,20,80,50);P.size=clamp(P.size,13,22,16);P.edSize=clamp(P.edSize,12,22,15);P.width=clamp(P.width,40,200,80);
-const savePrefs=()=>store.set(K.prefs,JSON.stringify(P));
+// The viewer saves only what the person changed there: not the options an app set, and nothing about the editor.
+const VKEYS=['rules','pal','size','findCase'], vSaved=Object.fromEntries(VKEYS.map(k=>[k,JSON.stringify(P[k])]));
+const savePrefs=()=>{
+  if(!VIEW) return store.set(K.prefs,JSON.stringify(P));
+  const ks=VKEYS.filter(k=>JSON.stringify(P[k])!==vSaved[k]);if(!ks.length) return;
+  let j;try{j=JSON.parse(store.get(K.prefs))}catch{}
+  j={...j};for(const k of ks){j[k]=P[k];vSaved[k]=JSON.stringify(P[k])}
+  store.set(K.prefs,JSON.stringify(j));
+};
 
 /* ---------- preview ---------- */
 const root=host.attachShadow({mode:'open'});
@@ -792,6 +835,7 @@ const styleEl=document.createElement('style');styleEl.textContent=PCSS;
 const art=document.createElement('article');art.className='md';
 const findCss=document.createElement('style');
 findCss.textContent='::highlight(pv-find){background-color:light-dark(#ffe38f,#6b5600);color:inherit}::highlight(pv-find-cur){background-color:light-dark(#ff9a3d,#e8590c);color:light-dark(#17181f,#ffffff)}[data-chg]{background:light-dark(#fff1e8,#2e2018);box-shadow:-12px 0 0 light-dark(#fff1e8,#2e2018),-16px 0 0 light-dark(#e0461f,#ff8f70)}';
+if(VIEW) findCss.textContent+='.md:empty::before{content:"This report is empty."}input[type=checkbox]{cursor:default}';
 root.append(styleEl,findCss,art);
 
 const libs=!!(window.marked&&window.DOMPurify);
@@ -805,12 +849,34 @@ if(libs){
     return `<h${depth} id="${id}">${inner}</h${depth}>\n`;
   }}});
   DOMPurify.addHook('afterSanitizeAttributes',node=>{
-    if(node.tagName==='A'){const h=node.getAttribute('href')||'';if(h&&!h.startsWith('#')){node.setAttribute('target','_blank');node.setAttribute('rel','noopener noreferrer')}}
+    node.removeAttribute('data-md');
+    if(docBase) rebase(node);
+    if(node.tagName==='A'){
+      const h=node.getAttribute('href')||'', v=docBase&&viewerLink(h);
+      if(v){node.setAttribute('href',v);node.setAttribute('data-md',h)}
+      else if(h&&!h.startsWith('#')){node.setAttribute('target','_blank');node.setAttribute('rel','noopener noreferrer')}
+    }
     if(node.tagName==='INPUT'){node.setAttribute('type','checkbox');node.setAttribute('disabled','')}
   });
 }
 if(window.hljs) hljs.configure({ignoreUnescapedHTML:true});
 const PURIFY={FORBID_TAGS:['style','form','button','select','textarea','option','dialog'],FORBID_ATTR:['style','color','bgcolor'],RETURN_DOM_FRAGMENT:true};
+
+// Viewer only: the address that a report's relative links and images start from.
+let docBase=null;
+function rebase(node){
+  const fix=v=>{try{const u=new URL(v,docBase);return u.protocol==='javascript:'?'':u.href}catch{return v}};
+  for(const a of ['href','src','poster']){const v=node.getAttribute(a);if(v&&v[0]!=='#') node.setAttribute(a,fix(v))}
+  const ss=node.getAttribute('srcset');
+  if(ss) node.setAttribute('srcset',ss.trim().split(/,\s+/).map(c=>c.replace(/^\S+/,fix)).join(', '));
+}
+// A Markdown file on the viewer's own site opens in the viewer; null for any other link.
+function viewerLink(h){
+  let u;try{u=new URL(h)}catch{return null}
+  if(!/^https?:$/.test(u.protocol)||u.origin!==location.origin||!/\.(md|markdown|mdown|mkd)$/i.test(u.pathname)) return null;
+  const q=new URLSearchParams(location.search), keep=['theme','palette'].filter(k=>q.get(k)).map(k=>`&${k}=${encodeURIComponent(q.get(k))}`).join('');
+  return `${location.origin}${location.pathname}?view&src=${encodeURIComponent(u.pathname+u.search)}${keep}${u.hash}`;
+}
 
 let rt=0, refocus=null;
 const queue=()=>{clearTimeout(rt);rt=setTimeout(render,ed.value.length>80000?350:110)};
@@ -888,7 +954,7 @@ function decorate(){
     const b=document.createElement('button');b.type='button';b.className='copy';b.textContent='Copy';pre.append(b);
   }
   for(const i of art.querySelectorAll('input[type=checkbox]')){
-    i.disabled=false;
+    i.disabled=VIEW;
     const li=i.closest('li');
     if(li) i.setAttribute('aria-label',li.textContent.trim().slice(0,80)||'Task');
   }
@@ -917,7 +983,7 @@ function outline(){
 
 art.addEventListener('click',e=>{
   const cb=e.target.closest('input[type=checkbox]');
-  if(cb){toggleTask([...art.querySelectorAll('input[type=checkbox]')].indexOf(cb));return}
+  if(cb){if(!VIEW)toggleTask([...art.querySelectorAll('input[type=checkbox]')].indexOf(cb));return}
   const cp=e.target.closest('button.copy');
   if(cp){copyText(cp.parentElement.querySelector('code')?.textContent||'','Code copied',cp);return}
   const a=e.target.closest('a[href^="#"]');
@@ -930,7 +996,7 @@ art.addEventListener('click',e=>{
 });
 
 /* ---------- search the preview ---------- */
-const fBar=$('#find'), fIn=$('#f-q'), fCount=$('#f-n'), fBtn=$('#b-find');
+const outlineMenu=$('#outline'), fBar=$('#find'), fIn=$('#f-q'), fCount=$('#f-n'), fBtn=$('#b-find');
 const HL=window.CSS?.highlights&&window.Highlight?CSS.highlights:null;
 const hlAll=HL&&new Highlight(), hlCur=HL&&new Highlight();
 if(HL){hlCur.priority=1;HL.set('pv-find',hlAll);HL.set('pv-find-cur',hlCur)}
@@ -1166,12 +1232,13 @@ async function copyText(t,msg,btn){
 function exportFragment(){
   const c=art.cloneNode(true);
   c.querySelectorAll('[data-line],[data-chg]').forEach(e=>{e.removeAttribute('data-line');e.removeAttribute('data-chg')});
+  c.querySelectorAll('a[data-md]').forEach(a=>{a.setAttribute('href',a.dataset.md);a.removeAttribute('data-md');a.setAttribute('target','_blank');a.setAttribute('rel','noopener noreferrer')});
   c.querySelectorAll('button.copy').forEach(b=>b.remove());
   c.querySelectorAll('input').forEach(i=>{i.setAttribute('disabled','');i.removeAttribute('aria-label')});
   return c.innerHTML.trim();
 }
 const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function docTitle(){return art.querySelector('h1')?.textContent.trim()||cur.name.replace(/\.[^.]+$/,'')||'Document'}
+function docTitle(){return vDoc.title||art.querySelector('h1')?.textContent.trim()||cur.name.replace(/\.[^.]+$/,'')||'Document'}
 // Paper version, for exportPdf: always the light colours, the full page width, and nothing that scrolls or is cut by a page break.
 const PRINT_CSS=`
 :root{color-scheme:light;font-size:11pt;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -1200,6 +1267,8 @@ tbody tr:last-child td{border-bottom:1px solid var(--rule)}
 img{max-height:220mm;object-fit:contain}
 `;
 function exportDoc(print){
+  // The print frame uses the fonts beside this page; a downloaded file has to get them from the web.
+  const fonts=print?new URL('vendor/fonts.css',location.href).href:'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap';
   const css=PCSS.replace(/:host\(([^)]*)\)/g,':root$1').replace(/:host/g,':root');
   return `<!DOCTYPE html>
 <html lang="en" data-pal="${P.pal}">
@@ -1208,7 +1277,7 @@ function exportDoc(print){
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="${print?'light':'light dark'}">
 <title>${esc(docTitle())}</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="${esc(fonts)}">
 <style>${css}
 body{margin:0;background:var(--pbg);color:var(--ink)}
 .md{padding-bottom:64px}
@@ -1452,7 +1521,7 @@ $('#b-newtab').addEventListener('click',()=>activate(addTab(untitled(),''),true)
 /* ---------- other windows ---------- */
 // Each window announces which documents it has open. A document open in two windows is mirrored:
 // every edit is sent to the other window, which applies it and highlights the changed lines.
-const bc=window.BroadcastChannel?new BroadcastChannel('mdstudio'):null;
+const bc=!VIEW&&window.BroadcastChannel?new BroadcastChannel('mdstudio'):null;
 const peers=new Map();let sharedKeys=new Set(), lastAnnounce='';
 const shared=t=>sharedKeys.has(t.fileKey);
 const myKeys=()=>tabs.map(t=>[t.fileKey,t.openedAt]);
@@ -1607,6 +1676,7 @@ async function prune(){
   if(gone) updateShared();
 }
 addEventListener('beforeunload',e=>{
+  if(VIEW) return;
   if(cur) commit(cur);
   if(tabs.some(t=>t.dirty&&!shared(t))){e.preventDefault();e.returnValue=''}
 });
@@ -1841,10 +1911,9 @@ function runClean(){
   replaceAll(out);
   toast(summary(n)||'Tidied up',{label:'Undo',run:()=>replaceAll(prev)});
 }
-const PRETTIER='https://cdn.jsdelivr.net/npm/prettier@3.6.2/';
 let pp=null;
 const loadJs=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error(src));document.head.append(s)});
-const prettierReady=()=>pp??=(window.prettier&&window.prettierPlugins?.markdown?Promise.resolve():loadJs(PRETTIER+'standalone.js').then(()=>loadJs(PRETTIER+'plugins/markdown.js'))).catch(e=>{pp=null;throw e});
+const prettierReady=()=>pp??=(window.prettier&&window.prettierPlugins?.markdown?Promise.resolve():loadJs('vendor/prettier.js').then(()=>loadJs('vendor/prettier-markdown.js'))).catch(e=>{pp=null;throw e});
 let busy=false;
 async function beautify(){
   if(busy) return;busy=true;
@@ -1860,8 +1929,8 @@ async function beautify(){
   }catch{
     clearTimeout(slow);
     if(cur!==tab||ed.value!==prev) return;
-    if(out!==prev){replaceAll(out);toast('The formatter could not load (offline?), so the text was only cleaned',{label:'Undo',run:()=>replaceAll(prev)})}
-    else toast('The formatter could not load. Check your connection and try again.');
+    if(out!==prev){replaceAll(out);toast('The formatter could not load, so the text was only cleaned',{label:'Undo',run:()=>replaceAll(prev)})}
+    else toast('The formatter could not load from the vendor folder. Try again.');
   }finally{busy=false}
 }
 
@@ -1984,7 +2053,7 @@ $('#fmt').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if
 $('#b-clean').addEventListener('click',runClean);
 $('#b-beaut').addEventListener('click',beautify);
 $('#b-sync').addEventListener('click',e=>{P.sync=!P.sync;e.currentTarget.setAttribute('aria-pressed',String(P.sync));savePrefs();syncFrom(ed,pvw)});
-for(const r of $$('input[name=pal]')) r.addEventListener('change',()=>{P.pal=r.value;host.dataset.pal=P.pal;savePrefs()});
+for(const r of $$('input[name=pal]')) r.addEventListener('change',()=>{P.pal=r.value;host.dataset.pal=P.pal;if(VIEW)vPalChosen();savePrefs()});
 $('#file').addEventListener('change',e=>{const f=[...e.target.files];if(f.length)openEntries(f.map(file=>({file})));e.target.value=''});
 
 const meta=$('meta[name="color-scheme"]'), mq=matchMedia('(prefers-color-scheme: dark)');
@@ -1992,10 +2061,11 @@ $('#b-theme').addEventListener('click',()=>{
   const sys=mq.matches?'dark':'light';
   const cur=meta.content==='dark'||meta.content==='light'?meta.content:sys;
   const want=cur==='dark'?'light':'dark';
+  if(VIEW){sess.set('theme',want);if(vApp.theme){meta.content=want;return}}
   if(want===sys){store.del('color-scheme');meta.content='light dark'}
   else{store.set('color-scheme',want);meta.content=want}
 });
-addEventListener('storage',e=>{if(e.key==='color-scheme') meta.content=e.newValue??'light dark'});
+addEventListener('storage',e=>{if(e.key==='color-scheme'&&!(VIEW&&(vApp.theme||sess.get('theme')))) meta.content=e.newValue??'light dark'});
 
 const oSize=$('#o-size'), oSizeV=$('#o-size-v'), oESize=$('#o-esize'), oESizeV=$('#o-esize-v');
 $('#b-set').addEventListener('click',()=>{
@@ -2041,6 +2111,8 @@ function edKeys(e){
 }
 document.addEventListener('keydown',e=>{
   const mod=e.ctrlKey||e.metaKey;
+  // The viewer has no Save, tabs or new documents, and no shortcuts for them.
+  if(VIEW&&e.key!=='Escape'&&(!vDoc.on||!(mod&&!e.shiftKey&&!e.altKey&&/^[pf]$/i.test(e.key)||e.altKey&&e.shiftKey&&/^Key[FC]$/.test(e.code)))) return;
   if(mod&&!e.altKey&&e.key.toLowerCase()==='s'){e.preventDefault();save(cur,e.shiftKey)}
   else if(mod&&!e.shiftKey&&!e.altKey&&e.key.toLowerCase()==='p'){e.preventDefault();exportPdf()}
   else if(mod&&!e.shiftKey&&!e.altKey&&e.key.toLowerCase()==='f'&&document.activeElement!==fIn){e.preventDefault();openFind()}
@@ -2055,18 +2127,141 @@ document.addEventListener('keydown',e=>{
 /* ---------- drag and drop ---------- */
 const drop=$('#drop');let dragN=0;
 const hasFiles=e=>[...(e.dataTransfer?.types||[])].includes('Files');
-addEventListener('dragenter',e=>{if(hasFiles(e)){dragN++;drop.hidden=false}});
+addEventListener('dragenter',e=>{if(hasFiles(e)&&!VIEW){dragN++;drop.hidden=false}});
 addEventListener('dragleave',e=>{if(hasFiles(e)&&--dragN<=0){dragN=0;drop.hidden=true}});
-addEventListener('dragover',e=>{if(hasFiles(e))e.preventDefault()});
+addEventListener('dragover',e=>{if(hasFiles(e)){e.preventDefault();if(VIEW)e.dataTransfer.dropEffect='none'}});
 addEventListener('drop',e=>{
   if(!hasFiles(e)) return;
   e.preventDefault();dragN=0;drop.hidden=true;
+  if(VIEW) return;
   // File handles must be requested during the drop event; they let Save write back to the dropped file.
   const items=[...e.dataTransfer.items].filter(i=>i.kind==='file');
   const files=items.map(i=>i.getAsFile());
   const hs=items.map(i=>i.getAsFileSystemHandle?i.getAsFileSystemHandle().catch(()=>null):null);
   Promise.all(hs).then(h=>openEntries(files.map((file,k)=>({file,handle:h[k]?.kind==='file'?h[k]:null}))));
 });
+
+/* ---------- viewer mode (index.html?view) ---------- */
+// Shows one report that another app hands over. It arrives as an address (?view&src=/reports/x.md), as a message from the
+// window that opened or embeds this one, or through mdstudioViewer.show() in an app's own web view.
+// docs/INTEGRATION.md documents all of it for those apps. Message format 1 is a promise to them: options may be added,
+// but what is there keeps its meaning.
+const FORMAT=1;
+const vDoc={on:false,key:'',text:'',title:''}, vApp={theme:false,pal:false};
+const sess={ // this window only, gone when it closes
+  get:k=>{try{return sessionStorage.getItem('mdstudio:view:'+k)}catch{return null}},
+  set:(k,v)=>{try{sessionStorage.setItem('mdstudio:view:'+k,v)}catch{sess.del(k)}},
+  del:k=>{try{sessionStorage.removeItem('mdstudio:view:'+k)}catch{}}
+};
+function vPal(p){P.pal=p;vSaved.pal=JSON.stringify(p);host.dataset.pal=p;const b=$(`input[name=pal][value="${p}"]`);if(b)b.checked=true}
+function vPalChosen(){sess.set('pal',P.pal);if(vApp.pal)vSaved.pal=JSON.stringify(P.pal)}
+// Options set by the app hold for this window only, and the person's own choice in it wins.
+function vOptions(d){
+  if(d.theme==='light'||d.theme==='dark'){vApp.theme=true;if(!sess.get('theme'))meta.content=d.theme}
+  if(PALS.includes(d.palette)){vApp.pal=true;if(!sess.get('pal'))vPal(d.palette)}
+}
+function vMsg(title,text='',retry){
+  $('#v-msg').hidden=!title;$('#v-msg-t').textContent=title||'';$('#v-msg-p').textContent=text;
+  const b=$('#v-msg-b');b.hidden=!retry;b.onclick=retry||null;
+}
+// home: where relative addresses start when the app gives no base. from: the sender, when it is another site.
+function vShow(d,home,from=''){
+  if(!d||typeof d!=='object'||typeof d.text!=='string') throw new TypeError('A report needs a "text" that is a string');
+  const str=(v,n)=>typeof v==='string'?v.replace(/[\x00-\x1f\x7f]+/g,' ').trim().slice(0,n):'';
+  const title=str(d.title,200), text=d.text.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n');
+  let name=str(d.name,150).split(/[\\/]/).pop();
+  if(name&&!/\.(md|markdown|mdown|mkd|txt)$/i.test(name)) name+='.md';
+  let base=home;
+  if(d.base) try{const u=new URL(str(d.base,4000),home);if(/^(https?|file):$/.test(u.protocol))base=u.href}catch{}
+  vOptions(d);
+  // The same name (or title) again is a newer version of the report on screen; anything else is another report.
+  const key=name||title, again=vDoc.on&&key===vDoc.key;
+  if(!again||text!==vDoc.text||base!==docBase){
+    const y=again?pvw.scrollTop:0, tidied=again&&ed.value!==vDoc.text, changed=text!==vDoc.text;
+    docBase=base;
+    ed.value=text;cur.savedHash=hash(text);
+    cur.name=name||(slug(title).slice(0,60)||'untitled')+'.md';
+    T.classList.remove('show');
+    render();
+    pvw.scrollTop=y;
+    if(again&&changed) toast('The report was updated.'+(tidied?' Your Clean or Beautify was replaced by the new version.':''));
+  }
+  Object.assign(vDoc,{on:true,key,text,title});
+  $('#s-file').textContent=baseName()+(/\.[^.]+$/.exec(cur.name)||['.md'])[0];
+  const shown=title||art.querySelector('h1')?.textContent.trim()||name||'Report', t=$('#b-title');
+  t.textContent=shown;t.title=shown;document.title=shown;
+  const f=$('#v-from');f.hidden=!from;f.textContent=from&&'From '+from;f.title=f.textContent;
+  document.documentElement.dataset.report='';
+  vMsg('');
+}
+async function vLoad(src,q){
+  const again=()=>vLoad(src,q);
+  vMsg('Loading the report…');
+  if(!/^https?:$/.test(location.protocol)) return vMsg('This link needs a web server','The viewer was opened straight from a file, so it can’t read other files. Open it at an http address instead.');
+  let u=null;try{u=new URL(src,location.href)}catch{}
+  const own=x=>/^https?:$/.test(x.protocol)&&x.origin===location.origin;
+  const stranger=()=>vMsg('This address can’t be opened here',`The viewer only reads reports from its own site, ${location.origin}.`);
+  if(!u||!own(u)) return stranger();
+  let r, text;
+  try{r=await fetch(u,{cache:'no-cache',headers:{Accept:'text/markdown, text/plain;q=0.9, */*;q=0.1'}});text=await r.text()}
+  catch{return vMsg('The report could not be read',`There was no answer from ${location.host}. Check that the app is running, then try again.`,again)}
+  const at=new URL(r.url||u);
+  if(!own(at)) return stranger();
+  if(!r.ok) return vMsg(r.status===404?'The report was not found':'The report could not be read',`${u.pathname} answered with error ${r.status}.`,again);
+  if(/^(text\/html|application\/xhtml)/i.test(r.headers.get('content-type')||'')) return vMsg('This is a web page, not a report',`${u.pathname} did not return Markdown. The address may be wrong, or you may need to sign in to the app first.`,again);
+  let file=at.pathname.split('/').pop();try{file=decodeURIComponent(file)}catch{}
+  vShow({text,title:q.get('title'),name:q.get('name')||file,base:q.get('base'),theme:q.get('theme'),palette:q.get('palette')},at.href);
+  let id=location.hash.slice(1);try{id=decodeURIComponent(id)}catch{}
+  if(id) root.getElementById(id)?.scrollIntoView({block:'start'});
+}
+function startViewer(){
+  const q=new URLSearchParams(location.search), src=q.get('src'), home=location.href;
+  outlineMenu.querySelector('summary').classList.add('ghost');fBtn.classList.add('ghost');
+  $('.acts').prepend(fBtn,outlineMenu);$('#o-pal').append($('.pals'));
+  activate(addTab('untitled.md','',{activate:false}));
+  const mine=sess.get('pal');if(PALS.includes(mine)) vPal(mine);
+  vOptions({theme:q.get('theme'),palette:q.get('palette')});
+  window.mdstudioViewer=Object.freeze({version:VERSION,format:FORMAT,show(d){
+    try{vShow(d,home);return {ok:true}}catch(e){return {ok:false,error:e.message}}
+  }});
+
+  // Only the window that opened this one, or the page it is embedded in, may send a report.
+  const apps=()=>[window.opener,window.parent].filter(w=>w&&w!==window);
+  let heard=false;
+  addEventListener('message',e=>{
+    const m=e.data;
+    if(!e.source||!apps().includes(e.source)||!m||typeof m!=='object'||!Object.hasOwn(m,'mdstudio')) return;
+    // Answers carry no report text, and some apps' windows have no origin to address, hence '*'.
+    const answer=(type,x)=>e.source.postMessage({mdstudio:FORMAT,type,...(['string','number'].includes(typeof m.id)?{id:m.id}:{}),...x},'*');
+    if(!['show','wait','fail'].includes(m.type)) return;
+    if(m.mdstudio!==FORMAT) return answer('error',{code:'format',message:`This viewer (${VERSION}) understands message format ${FORMAT}`});
+    if(src!=null) return answer('error',{code:'busy',message:'This window is showing a report from its own address'});
+    heard=true;
+    if(m.type==='wait'){if(!vDoc.on)vMsg('Loading the report…');return}
+    if(m.type==='fail'){if(!vDoc.on)vMsg('The report could not be loaded',typeof m.message==='string'?m.message.slice(0,500):'The app that opened this window could not get it.');return}
+    const web=/^https?:/.test(e.origin), from=!web?'an app or file on this device':e.origin===location.origin?'':e.origin;
+    try{vShow(m,web?e.origin+'/':home,from)}catch(x){return answer('error',{code:'report',message:x.message})}
+    sess.set('doc',JSON.stringify({d:{text:m.text,title:m.title,name:m.name,base:m.base,theme:m.theme,palette:m.palette},home:web?e.origin+'/':home,from}));
+    answer('shown');
+  });
+  if(src!=null) return vLoad(src,q);
+
+  // A sent report is kept for a reload, or for Back after a link; a window opened anew waits for its own.
+  const nav=performance.getEntriesByType?.('navigation')[0]?.type;
+  if(nav==='reload'||nav==='back_forward') try{const k=JSON.parse(sess.get('doc'));if(k) vShow(k.d,k.home,k.from)}catch{sess.del('doc')}
+  else sess.del('doc');
+  if(!vDoc.on) vMsg('Waiting for the report…');
+  const t0=performance.now(), limit=apps().length?10000:1500;
+  // Repeated, because the app may start listening after this page has loaded.
+  const call=()=>{
+    if(heard) return;
+    for(const w of apps()) w.postMessage({mdstudio:FORMAT,type:'ready',version:VERSION},'*');
+    if(performance.now()-t0<limit) setTimeout(call,500);
+    else if(!vDoc.on) apps().length?vMsg('No report arrived','The app that opened this window did not send one. Close the window and open the report again.')
+      :vMsg('No report to show','This window shows reports that other apps open in it. Open the report again from the app it belongs to.');
+  };
+  call();
+}
 
 /* ---------- start ---------- */
 applySplits();
@@ -2075,7 +2270,8 @@ host.style.setProperty('--pv-size',P.size+'px');
 document.documentElement.style.setProperty('--ed-size',P.edSize+'px');
 $('#b-sync').setAttribute('aria-pressed',String(P.sync));
 const pr=$(`input[name=pal][value="${P.pal}"]`);if(pr)pr.checked=true;
-setView(P.view);
+setView(VIEW?'view':P.view);
+$('#o-ver').textContent=`Markdown Studio ${VERSION}`+(VIEW?`, viewer (message format ${FORMAT})`:'');
 const readRec=k=>{try{const r=JSON.parse(store.get(k)||'null');return Array.isArray(r?.tabs)?r:null}catch{return null}};
 function restore(t,adopted,hs){
   if(!t||typeof t.id!=='string'||tabs.some(x=>x.id===t.id)) return;
@@ -2142,8 +2338,8 @@ async function start(){
     if(lost.length) recover(lost);
   },400);
 }
-start();
-if(!libs) toast('The preview libraries did not load. Check your internet connection and reload.');
+if(VIEW) startViewer();else start();
+if(!libs) toast('The preview libraries did not load. The vendor folder must be next to index.html.');
 setTimeout(()=>prettierReady().catch(()=>{}),2500);
 }
 </script>

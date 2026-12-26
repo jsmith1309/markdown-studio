@@ -4,8 +4,17 @@ Markdown Studio is a Markdown editor with a live preview, a Clean tool and a Bea
 
 ## What it is
 
-- The whole tool is one file, `index.html`, about 1880 lines of vanilla HTML, CSS and JS. It has no build step.
-- It runs from `file://` or from any static web server. To deploy it, copy the file to the server.
+- The tool is `index.html`, about 2350 lines of vanilla HTML, CSS and JS, plus the libraries and fonts in `vendor/`. It has no build step.
+- It runs from `file://` or from any static web server. To deploy it, copy `vendor/`, `mdstudio-viewer.js` and `index.html` to the server, in that order.
+- `index.html?view` is the read-only viewer that other apps use to show reports; see "Viewer mode" below.
+
+| File | What it is |
+|---|---|
+| `index.html` | the editor and the viewer |
+| `vendor/` | libraries, fonts, `LICENSES.txt` |
+| `mdstudio-viewer.js` | helper that other apps load to open the viewer |
+| `docs/INTEGRATION.md` | guide for those apps, complete on its own |
+| `examples/` | demo app page and sample reports; not needed on the site |
 - The owner asked for a colourful, modern look with a dark mode.
 
 ## Owner decisions (keep these)
@@ -15,18 +24,27 @@ Markdown Studio is a Markdown editor with a live preview, a Clean tool and a Bea
 - **Downloaded HTML:** it uses the same 80% width as the preview. `exportDoc()` (around line 923) reuses the preview CSS and only adds `.md{padding-bottom:64px}`.
 - **PDF export:** a table is not split across two pages. It moves whole to the next page; only a table taller than a page is split, between rows, with its header repeated. The heading and description above a table stay on the same page as the table.
 
-## Libraries (pinned on CDNs, each checked to return 200)
+- **Viewer mode** (decided 2026-12-26):
+  - Read-only: Clean and Beautify change the text on screen only, and nothing goes back to the app.
+  - Separate from the editor: reports never reach its saved tabs, recovery or "open in another window" checks. There is no "Open in editor" button.
+  - Any app may use it, but only the window that opened or embeds the viewer can send a report. The header shows the sender's address when it is another site.
+  - Each app keeps its own copy of the files.
+  - **Compatibility promise:** message format 1, the `?view` parameters, `mdstudioViewer.show()` and the helper's functions keep working in later versions. Options may be added; existing ones keep their meaning.
+- **The guide stays generic:** the repo is public, so no names, paths or addresses of the owner's other apps in it.
 
-| Library | Version | URL |
+## Libraries (copies in `vendor/`, so nothing is loaded from the web)
+
+| Library | Version | File |
 |---|---|---|
-| marked | 15.0.7 | `https://cdn.jsdelivr.net/npm/marked@15.0.7/marked.min.js` |
-| DOMPurify | 3.5.0 | `https://cdn.jsdelivr.net/npm/dompurify@3.5.0/dist/purify.min.js` |
-| highlight.js | 11.11.1 | `https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js` |
-| Prettier | 3.6.2 | `standalone.js` and `plugins/markdown.js` from jsDelivr |
+| marked | 15.0.7 | `marked.min.js` |
+| DOMPurify | 3.5.0 | `purify.min.js` |
+| highlight.js | 11.11.1 | `highlight.min.js` |
+| Prettier | 3.6.2 | `prettier.js` (npm: `standalone.js`), `prettier-markdown.js` (npm: `plugins/markdown.js`) |
 
+- The files are unchanged copies; on 2026-12-26 each was compared with a second CDN. `.gitattributes` keeps git from changing their line endings.
+- When you upgrade one, update this table and `LICENSES.txt`. File names carry no version, so browsers may hold the old one for a while; add a `?v=` to the address in `index.html` if that matters.
 - Prettier is lazy-loaded the first time Beautify is used, and preloaded 2.5 seconds after page load.
-- The fonts are Inter, JetBrains Mono and Space Grotesk from Google Fonts.
-- Vendoring these files locally was offered but has not been done.
+- The fonts are Inter, JetBrains Mono and Space Grotesk: variable fonts as Google Fonts serves them, one file per character set, listed in `vendor/fonts.css`. Only a downloaded .html still links to Google Fonts, because it has no `vendor/` beside it.
 
 ## How the file is laid out
 
@@ -110,9 +128,20 @@ The header bar contains:
 - `document.title` is set to the document's name while the print window is open, because browsers use it as the suggested file name.
 - Tested with real PDFs from Chrome (`--kiosk-printing` with "Save as PDF" preselected, over http and `file://`). In such tests, let Chrome run for about 3 seconds before printing: with `--kiosk-printing`, any page (even a blank one) freezes if it prints right after Chrome starts. In Firefox and WebKit only the steps up to `print()` were tested.
 
+### Viewer mode (added 2026-12-26)
+
+- `?view` in the address sets `data-mode=view` on `<html>` in the head script, and `VIEW` in the main script. CSS hides `.ed-only` elements there, and `.vw-only` ones in the editor. A new control needs one of these classes if it belongs to one mode only.
+- `startViewer()` runs instead of `start()`. It makes one tab with `addTab()` and never sets `winId`, so the editor's code for rendering, Clean, Beautify, search and export works unchanged on a hidden text box.
+- `store` refuses every key but `mdstudio:prefs` and `color-scheme` in this mode, there is no BroadcastChannel, and `savePrefs()` writes only the settings the person changed (`VKEYS`).
+- A report arrives by `vLoad()` (`?src=`, same site only), by a message (`show`, `wait`, `fail`), or by `mdstudioViewer.show()` for native web views. All end in `vShow()`. `docs/INTEGRATION.md` holds the formats.
+- For this window only, sessionStorage keeps `mdstudio:view:doc` (the sent report, used after a reload or Back), `mdstudio:view:theme` and `mdstudio:view:pal` (the person's choice, which wins over the app's).
+- `rebase()` makes relative links and images absolute, from `docBase`. Links to Markdown files on the same site become viewer links (`viewerLink()`); the original address stays in `data-md`, which exports put back. `data-md` in a report's own HTML is removed.
+- `VERSION` in `index.html` and in `mdstudio-viewer.js`, and the two numbers at the top of the guide, go up together when something changes for the apps.
+- `file:` pages have the origin `null` or `file://`, depending on the browser and on who asks. The helper compares origins only for http(s) viewers, and always checks the window.
+
 ### Clean engine
 
-- The Clean engine sits between `/*CLEAN-START*/` and `/*CLEAN-END*/` (lines 513–655).
+- The Clean engine sits between `/*CLEAN-START*/` and `/*CLEAN-END*/` in `index.html`.
 - `RULES` lists every rule with its id, label and whether it is on by default:
   - On by default: invisible, nbsp, trailing, tabs, blank, spacing, atx, closing, setext, bullets, renumber, fences.
   - Off by default: quotes, shift, comments.
@@ -160,10 +189,9 @@ The header bar contains:
 - The change to the export CSS was not re-tested.
 - Cross-browser test run on 2026-12-17 with Playwright (Chromium 160, Firefox 162, WebKit 27.2), five harness pages (the fifth, disk changes: 13 checks, 6 outside Chromium) driving `index.html` in iframes: tabs 23, scroll sync 7, search 21, save/windows/recovery 30 checks (27 outside Chromium, which has no disk-change case). All passed in all three. The save test stands Chrome's private origin file system (OPFS) in for disk files and replaces only the two pickers; outside Chromium it catches downloads. Headless Chrome's `--virtual-time-budget` never finishes OPFS calls, so run these in real time (Playwright).
 - Tabs were tested on 2026-12-17 with a harness page that drives `index.html` in an iframe (23 checks: migration, new/switch/close/undo-close, per-tab undo, multi-file open, rename, reload restore, Clean). Run headless Chrome with `--virtual-time-budget=60000 --dump-dom`; in real time it stalls on the CDN loads.
-- Nothing has been tested in Safari or Firefox.
+- Viewer tests on 2026-12-26 with Playwright 1.66.0 (Chromium 160, Firefox 162, WebKit 27.2), with all outside addresses blocked: 96 checks per browser, all passed. They cover a short editor check, links, errors, windows, frames, another site as the sender, updates, reload and Back, sanitising, `file://`, and that nothing is written to the editor's storage. In the PDF check `print()` was replaced, so only the steps before it ran. The native web view examples in the guide were not run in real hosts.
 - On Windows, `npx` can fail from Git Bash because its install path contains a space. Run it from PowerShell as `npx.cmd`.
 
 ## Ideas not taken up yet
 
-- Vendor the CDN libraries locally.
 - Remove the leftover mobile CSS.
