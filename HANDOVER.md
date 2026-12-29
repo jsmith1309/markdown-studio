@@ -4,7 +4,7 @@ Markdown Studio is a Markdown editor with a live preview, a Clean tool and a Bea
 
 ## What it is
 
-- The tool is `index.html`, about 2350 lines of vanilla HTML, CSS and JS, plus the libraries and fonts in `vendor/`. It has no build step.
+- The tool is `index.html`, about 2600 lines of vanilla HTML, CSS and JS, plus the libraries and fonts in `vendor/`. It has no build step.
 - It runs from `file://` or from any static web server. To deploy it, copy `vendor/`, `mdstudio-viewer.js` and `index.html` to the server, in that order.
 - `index.html?view` is the read-only viewer that other apps use to show reports; see "Viewer mode" below.
 
@@ -75,6 +75,7 @@ The header bar contains:
 - **Save** (Ctrl+S) and **Save as** (Ctrl+Shift+S) use the File System Access API (`showOpenFilePicker`, `showSaveFilePicker`, and `getAsFileSystemHandle()` on drop, which must be called inside the drop event). Handles are kept in IndexedDB (database `mdstudio`, store `h`, key = tab id) so Save still writes to the same file after a restart; Chrome asks for write permission on the first save.
 - Before writing, `save()` compares the file's `lastModified` with the time it was opened or last saved; if the file changed on disk and its text differs, it asks Replace / Save as / Cancel.
 - Unsaved = `hash(text) !== tab.savedHash` (cyrb53). A dirty tab shows a coral dot in place of its ×, and the status bar says "Unsaved changes". `beforeunload` warns when any tab is dirty and not open in another window.
+- **Line endings** (2026-12-29): a text box holds only `\n`, so `readDoc()` turns a file's text into that form before anything compares or hashes it, and notes the file's own kind in `tab.eol` (the more common one in a mixed file). Save and Download .md write it back with `withEol()`. New documents use `\n`. Always read a file through `readDoc()`: hashing the raw text made every Windows file look changed. `restore()` repairs tabs saved before this.
 - **Windows:** each browser tab or window has an id (sessionStorage `mdstudio:win`, so it survives a reload) and holds a Web Lock named `mdstudio:win:<id>` while open. Its tab list is `mdstudio:win:<id>` in localStorage. At start-up (`start()`, under the lock `mdstudio:start`) a window takes over the lists of windows whose lock is gone (closed or crashed); several copies of the same file keep the most recently changed one (`changedAt`). A copied browser tab gets a new id because its id's lock is taken.
 - **Recovery:** after start-up, dirty tabs that were taken over, or all dirty tabs unless the page was reloaded, are listed in the `#rec` dialog with a Save button each.
 - **Same document in two windows:** windows talk over a BroadcastChannel (`mdstudio`): `hello`, `state` (the window's `fileKey`s), `bye`, `edit` and `saved`. `fileKey` identifies a document across windows: the same file handle (checked with `isSameEntry`) gets the same key; without file access it is name + hash of the opened text. A shared document is mirrored: every committed edit is sent, and `applyRemote()` splices it in and adds the changed lines to `tab.marks`. When a second window opens a document, the window that opened it first sends its text over. Marks are drawn as tinted bars over the editor (`#chg`, positioned with `edTops()`) and as `data-chg` on preview blocks, and are moved through later edits by `lineDiff()`/`shiftMarks()`. The `#note` bar warns while the document is shared; "Clear highlights" removes marks.
@@ -118,6 +119,19 @@ The header bar contains:
     - Enter / Shift+Enter step through matches; the preview jumps (not smooth, which fought scroll sync) and the editor follows by sync. A match in a closed `<details>` opens it; a match off the side of a code block or table scrolls it sideways.
     - The search re-runs after every render, so it follows edits and tab switches. Match case is saved in prefs (`findCase`).
 
+### Pictures from a folder (added 2026-12-29)
+
+- The browser hands over a document without its folder, so a relative address such as `img/chart.png` finds nothing. When that happens, a bar (`#pics`) over the preview offers "Choose folder…". The code is under `/* ---------- pictures from a folder ---------- */`.
+- `chooseDir()` opens `showDirectoryPicker` (read only, starting at the document). `resolve()` must find the document inside the folder; otherwise the person is asked to choose again. The folder's handle is kept in IndexedDB (key and id `d:<id>`, handle in `dir`) and serves every document inside it.
+- `localPics()` runs in `render()` before the new preview is on the page. It keeps the original address in `data-mds-src` / `data-mds-srcset` (removed from a document's own HTML) and puts in a `blob:` address. Pictures already read are set at once, so typing causes no flicker or scroll jump. Covers `img` and `picture > source`; an address starting with `/` counts from the chosen folder. If several chosen folders hold the document, the outermost is tried first.
+- A picture no folder has keeps its original address, so it is looked for beside `index.html`, as before.
+- Only files with a picture extension are read (`PIC_EXT`), so a document cannot pull another file from the folder into an export.
+- The bar has four messages: `choose` (no folder yet), `allow` (the browser wants permission again after a restart), `outside` (the address leads out of the chosen folder) and `missing` (names the picture, no button). × hides that message for that tab until a reload.
+- When the window gets the focus back, `checkPics()` picks up pictures added or changed on disk, and folders chosen in another window.
+- Use the live folder handle while there is one (`dirLive`): in a test, Chrome did not treat the copy read back from IndexedDB as allowed.
+- Exports: Download .html and Copy formatted text carry the pictures inside as `data:` addresses (`embedPics()`); Copy HTML puts the original addresses back; the PDF frame uses the `blob:` ones. Exports wait for pictures still being read (`picWait`).
+- No bar in Firefox and Safari (no folder access), in the viewer (it has a base address), or for a document that is not linked to a file; saving it to a file is enough.
+
 ### PDF export (added 2026-12-25)
 
 - File > Export PDF or Ctrl+P runs `exportPdf()`. It puts `exportDoc(true)` in a hidden iframe (`srcdoc`), waits for images (10 s at most) and fonts (4 s at most), and opens the browser's print window, where the user picks "Save as PDF". No PDF library is used, so text stays selectable and links work.
@@ -151,7 +165,7 @@ The header bar contains:
 ### Sample, storage and dark mode
 
 - The sample document is in `<script type="text/markdown" id="sample">`. It includes a "messy section" for showing off Clean.
-- localStorage keys: `mdstudio:win:<window id>` (JSON `{active, tabs:[{id,name,fileKey,savedHash,mtime,openedAt,changedAt}]}`, one per window), `mdstudio:doc:<tab id>` (one per tab), `mdstudio:prefs`, `mdstudio:pos` and `color-scheme`. File handles are in IndexedDB `mdstudio`. Keep these names so saved work survives a move to another host.
+- localStorage keys: `mdstudio:win:<window id>` (JSON `{active, tabs:[{id,name,fileKey,savedHash,eol,mtime,openedAt,changedAt}]}`, one per window), `mdstudio:doc:<tab id>` (one per tab), `mdstudio:prefs`, `mdstudio:pos` and `color-scheme`. File handles are in IndexedDB `mdstudio`. Keep these names so saved work survives a move to another host.
 - `mdstudio:tabs` (the single shared tab list used before 2026-12-17) is taken over once at start-up and then deleted.
 - Place memory (`posFlush`, `posApply`): `mdstudio:pos` maps a document to `{e, v, s:[start,end], at}`, holding the editor scroll, the preview scroll and the selection. It keeps the 300 most recent entries. The key is the tab's fileKey. Files without a handle use `n:<name>` instead, because their fileKey includes a hash of the text. A tab with a file handle leaves an IndexedDB entry `c:<fileKey>` when it closes. `fileKeyFor` matches it, so the reopened file gets the same fileKey and so its place. The 200 newest of these entries are kept. A restored place (`tab.want`) is applied again on font loads, image loads, resizes and view changes. It stops when the person presses a pointer, scrolls the wheel, touches, or presses a key in the panes.
 - The pre-tabs keys `mdstudio:doc` and `mdstudio:name` are read once, when `mdstudio:tabs` is missing, to turn an old draft into the first tab. They are not written or deleted any more.
@@ -190,6 +204,8 @@ The header bar contains:
 - Cross-browser test run on 2026-12-17 with Playwright (Chromium 160, Firefox 162, WebKit 27.2), five harness pages (the fifth, disk changes: 13 checks, 6 outside Chromium) driving `index.html` in iframes: tabs 23, scroll sync 7, search 21, save/windows/recovery 30 checks (27 outside Chromium, which has no disk-change case). All passed in all three. The save test stands Chrome's private origin file system (OPFS) in for disk files and replaces only the two pickers; outside Chromium it catches downloads. Headless Chrome's `--virtual-time-budget` never finishes OPFS calls, so run these in real time (Playwright).
 - Tabs were tested on 2026-12-17 with a harness page that drives `index.html` in an iframe (23 checks: migration, new/switch/close/undo-close, per-tab undo, multi-file open, rename, reload restore, Clean). Run headless Chrome with `--virtual-time-budget=60000 --dump-dom`; in real time it stalls on the CDN loads.
 - Viewer tests on 2026-12-26 with Playwright 1.66.0 (Chromium 160, Firefox 162, WebKit 27.2), with all outside addresses blocked: 96 checks per browser, all passed. They cover a short editor check, links, errors, windows, frames, another site as the sender, updates, reload and Back, sanitising, `file://`, and that nothing is written to the editor's storage. In the PDF check `print()` was replaced, so only the steps before it ran. The native web view examples in the guide were not run in real hosts.
+- Picture folder tests on 2026-12-29 with Playwright for Python: Chromium headless over http and `file://`, with real files and folders handed over by simulated drops (`Input.dispatchDragEvent`), and Chrome's private file system for the restart; Firefox and WebKit only for "no bar" and the .html export. All passed. The folder picker itself and Chrome's permission prompt were replaced, so those two were not tested; in the PDF check `print()` was replaced too.
+- Line-ending tests on 2026-12-29 (Chromium with its private file system, Firefox and WebKit with downloads): Windows, Unix, mixed and one-line files, changes on disk, a restart, and a tab left by the version before. All passed.
 - On Windows, `npx` can fail from Git Bash because its install path contains a space. Run it from PowerShell as `npx.cmd`.
 
 ## Ideas not taken up yet

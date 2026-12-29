@@ -101,6 +101,11 @@ details.menu{position:relative}
 .note svg.i{width:18px;height:18px}
 .note button{margin-left:auto;min-height:30px;padding:0 12px;border:1px solid currentColor;border-radius:8px;background:none;color:inherit;font-weight:600;cursor:pointer}
 .note button[hidden]{display:none}
+.note button{flex:none;white-space:nowrap}
+.note button:not([hidden])+button{margin-left:0}
+.note svg.i{flex:none}
+.note .nx{display:grid;place-items:center;width:30px;padding:0;border-color:transparent}
+.note .nx:hover{background:light-dark(#ffe1d1,#43291c)}
 .chg{grid-row:2;grid-column:1;position:relative;z-index:1;overflow:hidden;pointer-events:none}
 .chg[hidden]{display:none}
 .chg>div{position:absolute;inset:0 0 auto 0}
@@ -179,7 +184,9 @@ textarea.ed::selection{background:var(--sel)}
 .pv-pane .btn{color:var(--ink)}
 .pv-pane .btn:hover{background:var(--hover)}
 .tog[aria-pressed=true]{color:var(--blue)!important;background:color-mix(in srgb,var(--blue) 13%,transparent)}
-.pv-body{position:relative;display:grid;grid-template-rows:minmax(0,1fr);min-height:0}
+.pv-body{position:relative;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);min-height:0}
+.pv-body>:is(.find,.pv-wrap){grid-row:2}
+#pics-t{overflow-wrap:anywhere}
 .pv-wrap{overflow:auto;background:var(--panel);contain:paint}
 .find{position:absolute;top:10px;right:22px;z-index:10;display:flex;align-items:center;gap:2px;padding:4px 4px 4px 12px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 30px -12px rgb(10 14 40 / .35)}
 .find[hidden]{display:none}
@@ -419,6 +426,7 @@ html:not([data-mode=view]) .vw-only,[data-mode=view] :is(.ed-only,.ed-pane,.gut)
       <button type="button" class="btn ib tog" id="b-sync" aria-pressed="true" aria-label="Sync scrolling" title="Sync scrolling"><svg class="i" aria-hidden="true"><use href="#i-sync"/></svg></button>
     </div>
     <div class="pv-body">
+      <div class="note ed-only" id="pics" role="status" hidden><svg class="i" aria-hidden="true"><use href="#i-image"/></svg><span id="pics-t"></span><button type="button" id="pics-b">Choose folder…</button><button type="button" class="nx" id="pics-x" aria-label="Hide this message" title="Hide this message"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></div>
       <div class="find" id="find" role="search" aria-label="Search the preview" hidden>
         <svg class="i" aria-hidden="true"><use href="#i-search"/></svg>
         <input type="text" id="f-q" placeholder="Search the preview" aria-label="Search the preview" autocomplete="off" spellcheck="false">
@@ -849,7 +857,7 @@ if(libs){
     return `<h${depth} id="${id}">${inner}</h${depth}>\n`;
   }}});
   DOMPurify.addHook('afterSanitizeAttributes',node=>{
-    node.removeAttribute('data-md');
+    for(const a of ['data-md','data-mds-src','data-mds-srcset']) node.removeAttribute(a);
     if(docBase) rebase(node);
     if(node.tagName==='A'){
       const h=node.getAttribute('href')||'', v=docBase&&viewerLink(h);
@@ -889,6 +897,7 @@ function render(){
     try{({html,blocks}=parseWithLines(src))}catch{try{html=marked.parse(src,{breaks:P.breaks})}catch{html=''}}
     const frag=DOMPurify.sanitize(html,PURIFY);
     tagLines(frag,blocks);
+    localPics(frag);
     art.replaceChildren(frag);
   }else{
     const pre=document.createElement('pre');pre.textContent=src;art.replaceChildren(pre);
@@ -1229,8 +1238,15 @@ async function copyText(t,msg,btn){
     btnTimers.set(btn,setTimeout(()=>{btn.textContent='Copy';btn.removeAttribute('data-copied')},1800));
   }
 }
-function exportFragment(){
+// Pictures shown from a chosen folder have addresses that end with this page. They get their original address back,
+// or the one that pic(address on the page) gives.
+function exportFragment(pic){
   const c=art.cloneNode(true);
+  for(const a of ['src','srcset']) c.querySelectorAll(`[data-mds-${a}]`).forEach(e=>{
+    const was=e.getAttribute('data-mds-'+a), now=e.getAttribute(a);
+    e.setAttribute(a,!pic||now==null?was:a==='src'?pic(now):eachPic(now,pic));
+    e.removeAttribute('data-mds-'+a);
+  });
   c.querySelectorAll('[data-line],[data-chg]').forEach(e=>{e.removeAttribute('data-line');e.removeAttribute('data-chg')});
   c.querySelectorAll('a[data-md]').forEach(a=>{a.setAttribute('href',a.dataset.md);a.removeAttribute('data-md');a.setAttribute('target','_blank');a.setAttribute('rel','noopener noreferrer')});
   c.querySelectorAll('button.copy').forEach(b=>b.remove());
@@ -1266,7 +1282,7 @@ tbody tr:last-child td{border-bottom:1px solid var(--rule)}
 .tw.wide :is(th,td){padding:.45em .55em;overflow-wrap:anywhere}
 img{max-height:220mm;object-fit:contain}
 `;
-function exportDoc(print){
+function exportDoc(print,pic){
   // The print frame uses the fonts beside this page; a downloaded file has to get them from the web.
   const fonts=print?new URL('vendor/fonts.css',location.href).href:'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap';
   const css=PCSS.replace(/:host\(([^)]*)\)/g,':root$1').replace(/:host/g,':root');
@@ -1285,7 +1301,7 @@ ${print?PRINT_CSS:''}</style>
 </head>
 <body>
 <article class="md">
-${exportFragment()}
+${exportFragment(pic)}
 </article>
 </body>
 </html>
@@ -1293,9 +1309,9 @@ ${exportFragment()}
 }
 async function copyAs(kind){
   if(kind==='md') return copyText(ed.value,'Markdown copied');
-  const html=exportFragment();
-  if(kind==='html') return copyText(html,'HTML copied');
+  if(kind==='html') return copyText(exportFragment(),'HTML copied');
   try{
+    const html=exportFragment((await embedPics()).pic);
     await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([art.innerText||ed.value],{type:'text/plain'})})]);
     toast('Formatted text copied: paste it into an email or a document');
   }catch{toast('This browser blocked formatted copy. Try Copy HTML instead.')}
@@ -1313,6 +1329,13 @@ function hash(s){
   b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);
   return (4294967296*(2097151&b)+(a>>>0)).toString(36);
 }
+// A text box holds only \n, so a file's text is compared and hashed in that form; eol is what Save writes back.
+// A file with mixed line endings gets the kind it uses most.
+async function readDoc(file){
+  const raw=await file.text(), crlf=raw.split('\r\n').length-1, text=raw.replace(/\r\n?/g,'\n');
+  return {text,eol:crlf*2>text.split('\n').length-1?'\r\n':'\n'};
+}
+const withEol=(text,eol)=>eol==='\r\n'?text.replace(/\n/g,'\r\n'):text;
 // File handles live in IndexedDB so Save still writes to the same file after a restart.
 const idb=(()=>{
   let p=null;
@@ -1322,7 +1345,7 @@ const idb=(()=>{
 })();
 function saveTabs(){
   if(!winId) return;
-  store.set(K.win+winId,JSON.stringify({active:cur?.id,tabs:tabs.map(t=>({id:t.id,name:t.name,fileKey:t.fileKey,savedHash:t.savedHash,mtime:t.mtime,openedAt:t.openedAt,changedAt:t.changedAt}))}));
+  store.set(K.win+winId,JSON.stringify({active:cur?.id,tabs:tabs.map(t=>({id:t.id,name:t.name,fileKey:t.fileKey,savedHash:t.savedHash,eol:t.eol,mtime:t.mtime,openedAt:t.openedAt,changedAt:t.changedAt}))}));
   announce();
 }
 // Where each document was left (scroll in both panes, caret), kept per file so that a reload, or opening
@@ -1382,7 +1405,7 @@ function addTab(name,text,o={}){
   x.innerHTML='<svg class="i" aria-hidden="true"><use href="#i-x"/></svg>';
   b.append(n,x);
   const tab={id,name,el:makeEd(id,text),btn:b,scroll:0,pscroll:0,
-    fileKey:o.fileKey||'u:'+id,savedHash:o.savedHash??hash(text),mtime:o.mtime||0,handle:o.handle||null,openedAt:o.openedAt||Date.now(),changedAt:o.changedAt||0,
+    fileKey:o.fileKey||'u:'+id,savedHash:o.savedHash??hash(text),eol:o.eol==='\r\n'?o.eol:'\n',mtime:o.mtime||0,handle:o.handle||null,openedAt:o.openedAt||Date.now(),changedAt:o.changedAt||0,
     marks:[],prev:text,sent:text,dirty:false};
   const sp=posRead()[posKey(tab)];
   if(sp&&typeof sp==='object'){tab.scroll=+sp.e||0;tab.pscroll=+sp.v||0;tab.want={e:tab.scroll,v:tab.pscroll,s:Array.isArray(sp.s)?sp.s.map(x=>+x||0):null}}
@@ -1452,7 +1475,7 @@ function closeTab(tab=cur,quietly){
   saveTabs();
   if(!quietly&&text.trim()) toast('Closed '+tab.name,{label:'Undo',run:()=>{
     const blank=tabs.length===1&&!tabs[0].el.value&&tabs[0];
-    addTab(tab.name,text,{at:Math.min(i,tabs.length),fileKey:tab.fileKey,savedHash:tab.savedHash,mtime:tab.mtime,handle:tab.handle,openedAt:tab.openedAt});
+    addTab(tab.name,text,{at:Math.min(i,tabs.length),fileKey:tab.fileKey,savedHash:tab.savedHash,eol:tab.eol,mtime:tab.mtime,handle:tab.handle,openedAt:tab.openedAt});
     if(blank) closeTab(blank,true);
   }});
 }
@@ -1623,23 +1646,24 @@ function updateNote(){
 }
 $('#note-x').addEventListener('click',()=>{cur.marks=[];markPreview();drawEdMarks();updateNote()});
 // The file on disk is newer than the tab (changed in another browser or program): load it, or ask when the tab has unsaved changes.
-function loadFromDisk(tab,text,mtime){
-  const old=tab.el.value, oldHash=tab.savedHash, oldTime=tab.mtime;
+function loadFromDisk(tab,{text,eol},mtime){
+  const old=tab.el.value, oldHash=tab.savedHash, oldTime=tab.mtime, oldEol=tab.eol;
   applyRemote(tab,text,'disk');
-  tab.mtime=mtime;tab.savedHash=hash(text);refreshDirty(tab);saveTabs();
-  toast(`Loaded the newer copy of ${tab.name} from disk`,{label:'Undo',run:()=>{applyRemote(tab,old,'disk');tab.savedHash=oldHash;tab.mtime=oldTime;refreshDirty(tab);saveTabs()}});
+  tab.mtime=mtime;tab.eol=eol;tab.savedHash=hash(text);refreshDirty(tab);saveTabs();
+  toast(`Loaded the newer copy of ${tab.name} from disk`,{label:'Undo',run:()=>{applyRemote(tab,old,'disk');tab.savedHash=oldHash;tab.mtime=oldTime;tab.eol=oldEol;refreshDirty(tab);saveTabs()}});
 }
-async function diskChanged(tab,text,mtime){
+async function diskChanged(tab,doc,mtime){
+  const {text,eol}=doc;
   commit(tab);
   // Same as what this tab last loaded or saved: the file did not change, whatever the tab holds now.
-  if(hash(text)===tab.savedHash){tab.mtime=mtime;saveTabs();return}
-  if(text===tab.el.value){tab.mtime=mtime;tab.savedHash=hash(text);refreshDirty(tab);saveTabs();return}
+  if(hash(text)===tab.savedHash){tab.mtime=mtime;tab.eol=eol;saveTabs();return}
+  if(text===tab.el.value){tab.mtime=mtime;tab.eol=eol;tab.savedHash=hash(text);refreshDirty(tab);saveTabs();return}
   tab.diskSeen=mtime;
-  if(!tab.dirty){loadFromDisk(tab,text,mtime);return}
+  if(!tab.dirty){loadFromDisk(tab,doc,mtime);return}
   activate(tab);
   const r=await ask({title:'The file changed on disk',text:`“${tab.name}” was changed outside this window, and this tab also has unsaved changes. Which version do you want?`,
     buttons:[['disk','Load the file from disk','primary'],['keep','Keep this tab’s version']]});
-  if(r==='disk') loadFromDisk(tab,text,mtime);
+  if(r==='disk') loadFromDisk(tab,doc,mtime);
 }
 // Look at the files behind open tabs when this window gets the focus back. Needs read permission, which a
 // file opened in this session has; after a restart Chrome only keeps it if "Allow on every visit" was chosen.
@@ -1654,7 +1678,7 @@ async function checkDisk(){
         if(await t.handle.queryPermission({mode:'read'})!=='granted') continue;
         const f=await t.handle.getFile();
         if(!t.mtime||f.lastModified===t.mtime||f.lastModified===t.diskSeen) continue;
-        await diskChanged(t,await f.text(),f.lastModified);
+        await diskChanged(t,await readDoc(f),f.lastModified);
       }catch{}
     }
   }finally{diskBusy=false}
@@ -1689,14 +1713,19 @@ function baseName(){
   if(cur.name&&!isUntitled(cur.name)) return cur.name.replace(/\.[^.]+$/,'');
   const h=art.querySelector('h1');return (h&&slug(h.textContent).slice(0,60))||'document';
 }
-function download(kind,quiet){
+function download(kind,quiet,pics){
   const base=baseName();
-  const [name,data,type]=kind==='html'?[base+'.html',exportDoc(),'text/html']:[base+'.md',ed.value,'text/markdown'];
+  const [name,data,type]=kind==='html'?[base+'.html',exportDoc(false,pics?.pic),'text/html']:[base+'.md',withEol(ed.value,cur.eol),'text/markdown'];
   const url=URL.createObjectURL(new Blob([data],{type:type+';charset=utf-8'}));
   const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),4000);
-  if(!quiet) toast('Downloaded '+name);
+  if(!quiet) toast('Downloaded '+name+(pics?.n?`, with ${pics.n===1?'its picture':`its ${pics.n} pictures`} inside`:''));
   return name;
+}
+// A downloaded .html carries the pictures from a chosen folder inside it, so it can be moved or sent.
+async function downloadHtml(){
+  const tab=cur, pics=await embedPics();
+  if(cur===tab) download('html',false,pics);
 }
 // PDF: the browser's print window, on a paper version of the document in a hidden frame. The text stays selectable and links work.
 let pdfFrame=null;
@@ -1721,6 +1750,8 @@ function keepTables(d){
 async function exportPdf(){
   render();
   if(!ed.value.trim()){toast('Nothing to export yet');return}
+  const tab=cur;await picWait;
+  if(cur!==tab) return;
   pdfFrame?.remove();
   const f=pdfFrame=document.createElement('iframe'), name=baseName();
   f.title='PDF export';f.tabIndex=-1;f.setAttribute('aria-hidden','true');
@@ -1728,7 +1759,7 @@ async function exportPdf(){
   f.style.cssText='position:fixed;left:-9999px;top:0;width:178mm;height:250mm;border:0;visibility:hidden';
   const wait=(p,ms)=>Promise.race([p,new Promise(ok=>setTimeout(ok,ms))]);
   const loaded=new Promise(ok=>f.addEventListener('load',ok,{once:true}));
-  f.srcdoc=exportDoc(true).replace(/(<img\b[^>]*?)\sloading="[^"]*"/g,'$1');
+  f.srcdoc=exportDoc(true,u=>u).replace(/(<img\b[^>]*?)\sloading="[^"]*"/g,'$1');
   document.body.append(f);
   toast('In the print window, choose "Save as PDF" as the printer');
   await wait(loaded,10000);
@@ -1774,19 +1805,20 @@ async function save(tab=cur,as=false){
     if(h){
       if(await h.queryPermission({mode:'readwrite'})!=='granted'&&await h.requestPermission({mode:'readwrite'})!=='granted'){toast('Markdown Studio was not allowed to change '+h.name);return false}
       let f=null;try{f=await h.getFile()}catch{}
-      if(f&&tab.mtime&&f.lastModified!==tab.mtime&&(await f.text())!==text){
+      if(f&&tab.mtime&&f.lastModified!==tab.mtime&&(await readDoc(f)).text!==text){
         const r=await ask({title:'The file changed on disk',text:`“${h.name}” was changed by another program after you opened it. Saving replaces those changes with this document.`,
           buttons:[['save','Replace it','danger'],['as','Save as a new file…'],['cancel','Cancel']]});
         if(r==='as') return save(tab,true);
         if(r!=='save') return false;
       }
     }else h=await showSaveFilePicker({suggestedName:/\.\w+$/.test(tab.name)?tab.name:tab.name+'.md',types:MD_TYPES});
-    const w=await h.createWritable();await w.write(text);await w.close();
+    const w=await h.createWritable();await w.write(withEol(text,tab.eol));await w.close();
     if(h!==tab.handle){
       let fk=await fileKeyFor(h,tab);
       if(tabs.some(t=>t!==tab&&t.fileKey===fk)) fk='f:'+newId();
       tab.handle=h;tab.fileKey=fk;tab.name=h.name;
       idb.put(tab.id,{id:tab.id,fileKey:fk,handle:h}).catch(()=>{});
+      if(tab===cur&&DIRS) render();
     }
     tab.mtime=(await h.getFile()).lastModified;tab.savedHash=hash(text);
     label(tab);saveTabs();updateShared();
@@ -1806,7 +1838,8 @@ async function openEntries(list){
     try{if(h)f=await h.getFile()}catch{}
     if(!f) continue;
     if(f.size>8e6){notes.push(f.name+' is over 8 MB');continue}
-    let text;try{text=await f.text()}catch{notes.push('could not read '+f.name);continue}
+    let doc;try{doc=await readDoc(f)}catch{notes.push('could not read '+f.name);continue}
+    const {text,eol}=doc;
     const fk=h?await fileKeyFor(h,null):'n:'+f.name+':'+hash(text);
     let have=tabs.find(t=>t.fileKey===fk);
     if(!have){
@@ -1821,19 +1854,19 @@ async function openEntries(list){
         if(r==='use'){
           old.fileKey=fk;if(h){old.handle=h;idb.put(old.id,{id:old.id,fileKey:fk,handle:h}).catch(()=>{})}
           old.mtime=f.lastModified;
-          if(old.el.value===text){old.savedHash=hash(text);refreshDirty(old);saveTabs()}
-          else loadFromDisk(old,text,f.lastModified);
-          label(old);updateShared();last=old;continue;
+          if(old.el.value===text){old.eol=eol;old.savedHash=hash(text);refreshDirty(old);saveTabs()}
+          else loadFromDisk(old,doc,f.lastModified);
+          label(old);updateShared();if(DIRS)render();last=old;continue;
         }
       }
     }
     if(have){
-      if(h&&!have.handle){have.handle=h;idb.put(have.id,{id:have.id,fileKey:fk,handle:h}).catch(()=>{});label(have)}
-      await diskChanged(have,text,f.lastModified);
+      if(h&&!have.handle){have.handle=h;idb.put(have.id,{id:have.id,fileKey:fk,handle:h}).catch(()=>{});label(have);if(have===cur&&DIRS)render()}
+      await diskChanged(have,doc,f.lastModified);
       last=have;continue;
     }
     const blank=cur&&!cur.el.value&&isUntitled(cur.name)&&!cur.handle?cur:null;
-    last=addTab(f.name,text,{fileKey:fk,mtime:f.lastModified,handle:h||null,savedHash:hash(text),at:blank?tabs.indexOf(blank):undefined,activate:false});
+    last=addTab(f.name,text,{fileKey:fk,mtime:f.lastModified,handle:h||null,savedHash:hash(text),eol,at:blank?tabs.indexOf(blank):undefined,activate:false});
     if(blank) closeTab(blank,true);
     opened.push(f.name);
   }
@@ -1856,7 +1889,208 @@ function fileAction(k){
   else if(k==='saveas') save(cur,true);
   else if(k==='sample') activate(tabs.find(t=>t.name==='sample.md'&&t.el.value===SAMPLE)||addTab('sample.md',SAMPLE));
   else if(k==='pdf') exportPdf();
+  else if(k==='html') downloadHtml();
   else download(k);
+}
+
+/* ---------- pictures from a folder ---------- */
+// The browser hands over a document without its folder, so pictures with a relative address are not found. The person
+// can choose the folder once (read only): resolve() finds the document in it, and the pictures are read from there.
+// Folders are kept in IndexedDB ('d:' entries) and serve every document inside them.
+const DIRS=!VIEW&&!!window.showDirectoryPicker;
+const picBar=$('#pics'), picBad=new WeakSet(), picCache=new Map();
+const dirLive=new Map(); // handles allowed in this session: a copy read back from IndexedDB may not count as allowed
+let dirs=[], dirsVer=0, dirsP=null;             // folders {id,dir,ok}; ok: the browser lets us read it now
+let picEls=[], picRun=0, picWait=Promise.resolve(), picBusy=null, picT=0, picTab=null, picKind='', picGo=null;
+const relPic=v=>!!v&&!/^(?:[a-z][a-z\d+.-]*:|[\\/]{2}|#)/i.test(v);
+const eachPic=(set,fn)=>set.trim().split(/,\s+/).map(c=>c.replace(/^\S+/,fn)).join(', ');
+const picAddrs=el=>{
+  const out=[];
+  if(el.dataset.mdsSrc) out.push(el.dataset.mdsSrc);
+  if(el.dataset.mdsSrcset) eachPic(el.dataset.mdsSrcset,u=>{if(relPic(u))out.push(u);return u});
+  return out;
+};
+const picLocal=img=>!!(picAddrs(img).length||img.closest('picture')?.querySelector('source[data-mds-srcset]'));
+const picName=v=>{v=v.replace(/[?#].*$/s,'');try{v=decodeURIComponent(v)}catch{}return v.replace(/\\/g,'/')};
+// The path inside the folder of a picture used by the document at path doc; null when it lies outside.
+function picPath(v,doc){
+  const n=picName(v), out=n[0]==='/'?[]:doc.slice(0,-1);
+  for(const p of n.split('/')){
+    if(p==='..'){if(!out.length) return null;out.pop()}
+    else if(p&&p!=='.') out.push(p);
+  }
+  return out.length?out:null;
+}
+const canRead=d=>d.queryPermission({mode:'read'}).then(r=>r==='granted',()=>false);
+async function readDirs(){
+  let es=[];try{es=(await idb.all()).filter(e=>String(e?.id).startsWith('d:')&&e.dir)}catch{}
+  for(const id of dirLive.keys()) if(!es.some(e=>e.id===id)) es.push({id});
+  const now=await Promise.all(es.map(async e=>{const dir=dirLive.get(e.id)||e.dir;return {id:e.id,dir,ok:await canRead(dir)}}));
+  const sig=l=>l.map(d=>d.id+d.ok).join();
+  if(sig(now)!==sig(dirs)){dirs=now;dirsVer++}
+}
+const refreshDirs=()=>dirsP=(dirsP||Promise.resolve()).then(readDirs);
+// The chosen folders that hold a tab's file, the outermost first because it reaches the most pictures.
+const placed=t=>t.places?.h===t.handle&&t.places.v===dirsVer;
+async function findPlaces(t){
+  await (dirsP||refreshDirs());
+  const h=t.handle, v=dirsVer, list=[];
+  for(const d of dirs){const path=await d.dir.resolve(h).catch(()=>null);if(path)list.push({d,path})}
+  list.sort((a,b)=>b.path.length-a.path.length);
+  t.places={h,v,list};
+}
+const picSpots=v=>cur.places.list.filter(p=>p.d.ok).map(p=>({d:p.d,path:picPath(v,p.path)})).filter(p=>p.path);
+const picKey=p=>p.d.id+'/'+p.path.join('/');
+// Only picture files are read, so a document cannot pull another file from the folder into an export.
+const PIC_EXT=/\.(a?png|jpe?g|jfif|gif|webp|avif|svg|bmp|ico|tiff?)$/i;
+function picLoad(p){
+  const k=picKey(p);let c=picCache.get(k);
+  if(!c){
+    c={done:false,url:'',run:picRun};picCache.set(k,c);
+    c.p=(async()=>{
+      try{
+        const name=p.path.at(-1);if(!PIC_EXT.test(name)) return;
+        let h=p.d.dir;for(const x of p.path.slice(0,-1)) h=await h.getDirectoryHandle(x);
+        c.h=await h.getFileHandle(name);
+        const f=await c.h.getFile();c.t=f.lastModified;c.n=f.size;
+        // A copy in memory: a File stops being readable when the file changes on disk.
+        c.blob=new Blob([await f.arrayBuffer()],{type:/\.svg$/i.test(name)?'image/svg+xml':f.type});
+        c.url=URL.createObjectURL(c.blob);
+      }catch{}finally{c.done=true}
+    })();
+  }
+  return c.p.then(()=>c);
+}
+// The address to show for a relative one: undefined while it is not known yet, null when no folder has it.
+function picUrl(v){
+  if(!placed(cur)) return undefined;
+  for(const p of picSpots(v)){
+    const c=picCache.get(picKey(p));if(!c?.done) return undefined;
+    c.run=picRun;if(c.url) return c.url;
+  }
+  return null;
+}
+// Give a picture its address; until every part is known it has none, so the browser does not look on this site first.
+function picSet(el){
+  let all=true;
+  for(const a of ['src','srcset']){
+    const v=el.getAttribute('data-mds-'+a);if(v==null) continue;
+    let ok=true;
+    const one=x=>{if(!relPic(x)) return x;const u=picUrl(x);if(u===undefined)ok=false;return u||x};
+    const to=a==='src'?one(v):eachPic(v,one);
+    if(!ok){el.removeAttribute(a);all=false}
+    else if(el.getAttribute(a)!==to) el.setAttribute(a,to);
+  }
+  return all;
+}
+// Called by render() before the new preview is put on the page.
+function localPics(frag){
+  picEls=[];picRun++;picBusy=null;picWait=Promise.resolve();
+  if(!DIRS) return;
+  if(picTab!==cur){picTab=cur;picHide()}
+  if(cur.handle) for(const el of frag.querySelectorAll('img,picture>source')){
+    const src=el.getAttribute('src')?.trim(), set=el.getAttribute('srcset');
+    if(relPic(src)) el.dataset.mdsSrc=src;
+    if(set) eachPic(set,u=>{if(relPic(u))el.dataset.mdsSrcset=set;return u});
+    if(picAddrs(el).length) picEls.push(el);
+  }
+  if(!picEls.map(picSet).every(Boolean)) picWait=fillPics(cur,picEls);
+  picSoon();
+}
+async function fillPics(tab,els){
+  picBusy=els;
+  const old=()=>els!==picEls||tab!==cur;
+  while(!placed(tab)){await findPlaces(tab);if(old()) return}
+  await Promise.all([...new Set(els.flatMap(picAddrs))].map(async v=>{for(const p of picSpots(v)) if((await picLoad(p)).url) return}));
+  if(old()) return;
+  els.forEach(picSet);
+  picBusy=null;
+  // Keep the pictures of the documents looked at last.
+  for(const [k,c] of picCache){if(picCache.size<=200) break;if(c.done&&c.run!==picRun){picCache.delete(k);if(c.url)URL.revokeObjectURL(c.url)}}
+  picSoon();
+}
+// Back in this window: another window may have added a folder, and pictures may have been added or changed on disk.
+let picChecking=false;
+async function checkPics(){
+  if(!DIRS||picChecking||!picEls.length) return;
+  picChecking=true;
+  try{
+    const v=dirsVer, run=picRun, gone=[];
+    await refreshDirs();
+    for(const [k,c] of [...picCache]){
+      if(!c.done||c.run!==run) continue;
+      const f=c.url?await c.h.getFile().catch(()=>null):null;
+      if(f&&f.lastModified===c.t&&f.size===c.n) continue;
+      if(picCache.get(k)===c){picCache.delete(k);gone.push(c)}
+    }
+    if((gone.length||v!==dirsVer)&&picEls.length) await (picWait=fillPics(cur,picEls));
+    for(const c of gone) if(c.url) URL.revokeObjectURL(c.url);
+  }finally{picChecking=false}
+}
+addEventListener('focus',()=>checkPics());
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkPics()});
+// For exports: the pictures from a folder as data: addresses. n is how many there are.
+async function embedPics(){
+  const tab=cur;await picWait;
+  const use=new Set(), to=new Map();
+  if(tab===cur) for(const el of picEls) for(const v of picAddrs(el)){const u=picUrl(v);if(u)use.add(u)}
+  await Promise.all([...picCache.values()].filter(c=>use.has(c.url)).map(c=>new Promise(ok=>{
+    const r=new FileReader();r.onload=()=>{to.set(c.url,r.result);ok()};r.onerror=ok;r.readAsDataURL(c.blob);
+  })));
+  return {n:to.size,pic:u=>to.get(u)??u};
+}
+
+// The bar over the preview: shown when pictures are missing, once typing pauses.
+art.addEventListener('error',e=>{if(e.target.tagName==='IMG'&&picLocal(e.target)){picBad.add(e.target);picSoon()}},true);
+art.addEventListener('load',e=>{if(e.target.tagName==='IMG'&&picLocal(e.target)){picBad.delete(e.target);picSoon()}},true);
+function picSoon(){clearTimeout(picT);picT=setTimeout(picNote,picBar.hidden?500:60)}
+function picHide(){if(!picBar.hidden){picBar.hidden=true;map=null}picKind=''}
+function picNote(){
+  if(!DIRS||picBusy) return;
+  const imgs=[...art.querySelectorAll('img')].filter(picLocal), bad=imgs.filter(i=>picBad.has(i)), n=bad.length;
+  if(!n){if(!imgs.some(i=>!i.complete&&i.loading!=='lazy')) picHide();return}
+  if(!placed(cur)) return;
+  const list=cur.places.list, shut=list.find(p=>!p.d.ok), dir=list.find(p=>p.d.ok);
+  const v=bad.flatMap(picAddrs)[0]||'', name=picName(v), more=n>1?` and ${n-1} more`:'';
+  const count=n===1?'A picture in this document can’t be shown':`${n} pictures in this document can’t be shown`;
+  let kind, text, btn='', go=null;
+  if(shut){kind='allow';text=`${count} until the browser may read the folder “${shut.d.dir.name}” again.`;btn='Allow';go=()=>allowDir(shut.d)}
+  else if(!dir){kind='choose';text=`${count}: the browser opened only the document, not its folder. Choose the folder that holds both; it is only read, never changed.`;btn='Choose folder…';go=chooseDir}
+  else if(name[0]==='/'||!picPath(v,dir.path)){kind='outside';text=`“${name}”${more} can’t be found from the folder “${dir.d.dir.name}”. Choose a folder that holds the document and its pictures.`;btn='Choose folder…';go=chooseDir}
+  else{kind='missing';text=`“${name}”${more} ${n>1?'were':'was'} not found in the folder “${dir.d.dir.name}”.`}
+  if(cur.picOff===kind){picHide();return}
+  const b=$('#pics-b');
+  if($('#pics-t').textContent!==text) $('#pics-t').textContent=text;
+  picKind=kind;picGo=go;b.hidden=!go;b.textContent=btn;
+  if(picBar.hidden){picBar.hidden=false;map=null}
+}
+$('#pics-b').addEventListener('click',()=>picGo?.());
+$('#pics-x').addEventListener('click',()=>{cur.picOff=picKind;picHide()});
+async function allowDir(d){
+  const r=await d.dir.requestPermission({mode:'read'}).catch(()=>'');
+  if(r!=='granted'){toast(`Markdown Studio was not allowed to read the folder ${d.dir.name}`);return}
+  dirLive.set(d.id,d.dir);
+  await refreshDirs();render();
+}
+async function chooseDir(){
+  const tab=cur;let dir;
+  try{dir=await showDirectoryPicker({mode:'read',startIn:tab.handle})}
+  catch(e){if(e?.name!=='AbortError')toast('Could not open the folder: '+(e?.message||e));return}
+  if(!await dir.resolve(tab.handle).catch(()=>null)){
+    const r=await ask({title:'The document is not in that folder',text:`“${tab.name}” is not inside “${dir.name}”. Choose the folder that holds the document, or a folder above it.`,
+      buttons:[['again','Choose again…','primary'],['cancel','Cancel']]});
+    if(r==='again'&&tab===cur) return chooseDir();
+    return;
+  }
+  await (dirsP||refreshDirs());
+  let id='';for(const d of dirs) if(await d.dir.isSameEntry(dir).catch(()=>false)) id=d.id;
+  const e={id:id||'d:'+newId(),dir,at:Date.now()};
+  dirLive.set(e.id,dir);
+  await idb.put(e.id,e).catch(()=>{});
+  tab.picOff='';
+  // Files looked for before the folder was chosen again may be there now.
+  for(const [k,c] of picCache) if(c.done&&!c.url) picCache.delete(k);
+  await refreshDirs();render();
 }
 
 /* ---------- dialogs ---------- */
@@ -2277,12 +2511,19 @@ function restore(t,adopted,hs){
   if(!t||typeof t.id!=='string'||tabs.some(x=>x.id===t.id)) return;
   const text=store.get(docKey(t.id))??'';
   let fk=typeof t.fileKey==='string'?t.fileKey:'n:'+(t.name||'')+':'+hash(text);
+  // Before 2026-12-29 a file with Windows line endings was hashed with them, so it always looked changed.
+  let sh=typeof t.savedHash==='string'?t.savedHash:hash(text), eol=t.eol;
+  if(!eol&&text.includes('\n')&&hash(withEol(text,'\r\n'))===sh){
+    eol='\r\n';
+    if(fk.startsWith('n:')&&fk.endsWith(':'+sh)) fk=fk.slice(0,-sh.length)+hash(text);
+    sh=hash(text);
+  }
   const twin=tabs.find(x=>x.fileKey===fk);
   if(twin){
     if(twin.el.value===text){store.del(docKey(t.id));idb.del(t.id).catch(()=>{});return}
     fk='u:'+t.id;
   }
-  const tab=addTab(String(t.name||'untitled.md'),text,{id:t.id,fileKey:fk,savedHash:typeof t.savedHash==='string'?t.savedHash:hash(text),
+  const tab=addTab(String(t.name||'untitled.md'),text,{id:t.id,fileKey:fk,savedHash:sh,eol,
     mtime:+t.mtime||0,openedAt:+t.openedAt||Date.now(),changedAt:+t.changedAt||0,handle:hs.get(t.id)?.handle||null,restored:true,activate:false});
   tab.adopted=adopted;
 }
