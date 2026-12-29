@@ -20,14 +20,17 @@
 <style>
 :root{
   color-scheme:light dark;
-  --bg:light-dark(#ffffff,#121419);
-  --ink:light-dark(#17181f,#e9ebf2);
-  --mute:light-dark(#5d6070,#9ba0b1);
-  --line:light-dark(#e7e4dd,#2a2e39);
-  --soft:light-dark(#fbfaf7,#15171d);
-  --panel:light-dark(#ffffff,#1a1c24);
-  --hover:light-dark(#efece5,#262a36);
-  --sel:light-dark(#cdd6ff,#34418f);
+  /* Dark: the Slate steps. --ground lies behind the content, --panel holds it, --raised is for bars and buttons */
+  --ground:light-dark(#ece9e2,#0b0e13);
+  --panel:light-dark(#ffffff,#212935);
+  --raised:light-dark(#f6f4ee,#2c3542);
+  --soft:light-dark(#fbfaf7,#171d26);
+  --ink:light-dark(#17181f,#e4e9ef);
+  --mute:light-dark(#5d6070,#a9b3c0);
+  --line:light-dark(#dcd8cf,#4a576c);
+  --ctl:light-dark(#8a8678,#7f8c9e);
+  --hover:light-dark(#e8e4db,#3b4657);
+  --sel:light-dark(#cdd6ff,#3f4fae);
   --bar:light-dark(#2443ff,#1c2fa8);
   --blue:light-dark(#2443ff,#93a5ff);
   --coral:light-dark(#e0461f,#ff8f70);
@@ -41,7 +44,7 @@
 :root:has(> head > meta[name="color-scheme"][content="light"]){color-scheme:light}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--sans);display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;overflow:hidden;-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--ground);color:var(--ink);font:15px/1.5 var(--sans);display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;overflow:hidden;-webkit-font-smoothing:antialiased}
 body.dragging{user-select:none;cursor:col-resize}
 button,input,select,textarea{font:inherit;color:inherit}
 svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -96,16 +99,16 @@ details.menu{position:relative}
 
 /* document tabs, notice, change marks */
 .tabzone{display:grid}
-.note{display:flex;align-items:center;gap:10px;padding:7px max(16px,env(safe-area-inset-right)) 7px max(16px,env(safe-area-inset-left));background:light-dark(#fff1e8,#2e2018);color:light-dark(#8a2a0a,#ffb38a);border-bottom:1px solid light-dark(#ffd2bd,#4a2c1e);font-size:14px;font-weight:500}
+.note{display:flex;align-items:center;gap:10px;padding:7px max(16px,env(safe-area-inset-right)) 7px max(16px,env(safe-area-inset-left));background:light-dark(#fff1e8,#4a3324);color:light-dark(#8a2a0a,#ffcdb0);border-bottom:1px solid light-dark(#ffd2bd,#7d5238);font-size:14px;font-weight:500}
 .note[hidden]{display:none}
 .note svg.i{width:18px;height:18px}
 .note button{margin-left:auto;min-height:30px;padding:0 12px;border:1px solid currentColor;border-radius:8px;background:none;color:inherit;font-weight:600;cursor:pointer}
 .note button[hidden]{display:none}
 .note button{flex:none;white-space:nowrap}
-.note button:not([hidden])+button{margin-left:0}
+.note button:not([hidden])~button{margin-left:0}
 .note svg.i{flex:none}
 .note .nx{display:grid;place-items:center;width:30px;padding:0;border-color:transparent}
-.note .nx:hover{background:light-dark(#ffe1d1,#43291c)}
+.note .nx:hover{background:light-dark(#ffe1d1,#634430)}
 .chg{grid-row:2;grid-column:1;position:relative;z-index:1;overflow:hidden;pointer-events:none}
 .chg[hidden]{display:none}
 .chg>div{position:absolute;inset:0 0 auto 0}
@@ -121,7 +124,7 @@ details.menu{position:relative}
 .ak h2{margin:0 0 8px;font:700 21px/1.25 var(--display)}
 .ak p{margin:0;color:var(--mute)}
 .ak-btns{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:20px}
-.ab{min-height:40px;padding:0 16px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink);font-weight:600;cursor:pointer;white-space:nowrap}
+.ab{min-height:40px;padding:0 16px;border:1px solid var(--line);border-radius:10px;background:var(--raised);color:var(--ink);font-weight:600;cursor:pointer;white-space:nowrap}
 .ab:hover{background:var(--hover)}
 .ab.primary{background:var(--bar);border-color:transparent;color:#fff}
 .ab.danger{background:light-dark(#c8371a,#b8361b);border-color:transparent;color:#fff}
@@ -131,12 +134,12 @@ details.menu{position:relative}
 .rl .nm{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rl .st{color:var(--coral);font-size:13px;white-space:nowrap}
 .rl li.done .st{color:var(--mint)}
-.tabbar{display:flex;align-items:flex-end;gap:4px;padding:6px max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left));background:light-dark(#f1eee7,#0d0f13);border-bottom:1px solid var(--line)}
+.tabbar{display:flex;align-items:flex-end;gap:4px;padding:6px max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left));background:var(--ground);border-bottom:1px solid var(--line)}
 .tabs{display:flex;align-items:flex-end;gap:3px;margin-bottom:-1px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;flex:0 1 auto}
 .tabs::-webkit-scrollbar{display:none}
 .tab{position:relative;display:flex;align-items:center;gap:2px;flex:none;max-width:260px;height:38px;padding:0 4px 0 14px;border:1px solid transparent;border-bottom:0;border-radius:10px 10px 0 0;color:var(--mute);font-size:14px;font-weight:500;white-space:nowrap;cursor:pointer;user-select:none}
 .tab:hover{background:var(--hover);color:var(--ink)}
-.tab[aria-selected=true]{background:var(--soft);border-color:var(--line);color:var(--ink);font-weight:600}
+.tab[aria-selected=true]{background:var(--raised);border-color:var(--line);color:var(--ink);font-weight:600}
 .tab[aria-selected=true]::before{content:"";position:absolute;left:10px;right:10px;top:-1px;height:3px;border-radius:0 0 3px 3px;background:var(--blue)}
 .tab:focus-visible{outline-offset:-3px}
 .tname{overflow:hidden;text-overflow:ellipsis;padding:2px 4px;border-radius:5px}
@@ -153,21 +156,20 @@ main{display:grid;grid-template-columns:minmax(0,var(--split,50%)) 10px minmax(0
 main[data-view=edit],main[data-view=view]{grid-template-columns:minmax(0,1fr)}
 main[data-view=edit] :is(.gut,.pv-pane),main[data-view=view] :is(.gut,.ed-pane){display:none}
 .pane{display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0}
-.phead{display:flex;align-items:center;gap:4px;min-height:52px;padding:4px 10px;border-bottom:1px solid var(--line);background:var(--panel)}
-.ed-pane .phead{background:var(--soft)}
+.phead{display:flex;align-items:center;gap:4px;min-height:52px;padding:4px 10px;border-bottom:1px solid var(--line);background:var(--raised)}
 .fmt{display:flex;align-items:center;gap:2px;overflow-x:auto;scrollbar-width:none;flex:1}
 .fmt::-webkit-scrollbar{display:none}
 .tb{display:inline-flex;align-items:center;justify-content:center;flex:none;width:38px;height:40px;border:0;border-radius:9px;background:none;color:var(--ink);cursor:pointer;font:700 17px/1 var(--sans)}
 .tb:hover{background:var(--hover);color:var(--blue)}
 .tb i{font-family:Georgia,serif;font-size:18px}
 .sep{flex:none;width:1px;height:22px;background:var(--line);margin:0 5px}
-textarea.ed{grid-row:2;grid-column:1;display:block;width:100%;height:100%;margin:0;resize:none;border:0;outline:0;padding:22px clamp(16px,3vw,36px) 30vh;background:var(--soft);color:var(--ink);font:var(--ed-size,15px)/1.75 var(--mono);font-variant-ligatures:none;tab-size:4;caret-color:var(--coral);overflow:auto}
+textarea.ed{grid-row:2;grid-column:1;display:block;width:100%;height:100%;margin:0;resize:none;border:0;outline:0;padding:22px clamp(16px,3vw,36px) 30vh;background:light-dark(#fbfaf7,#212935);color:var(--ink);font:var(--ed-size,15px)/1.75 var(--mono);font-variant-ligatures:none;tab-size:4;caret-color:var(--coral);overflow:auto}
 /* Inactive tabs share the grid cell and are only made invisible: display:none or a change of position makes Firefox drop the text box's undo history */
 textarea.ed[hidden]{display:block;visibility:hidden}
 textarea.ed:focus-visible{outline:0;box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--blue) 55%,transparent)}
 textarea.ed::placeholder{color:var(--mute)}
 textarea.ed::selection{background:var(--sel)}
-.gut{position:relative;cursor:col-resize;background:var(--soft);border-inline:1px solid var(--line);touch-action:none}
+.gut{position:relative;cursor:col-resize;background:var(--ground);border-inline:1px solid var(--line);touch-action:none}
 .gut::before{content:"";position:absolute;inset:0 -6px;z-index:1}
 .gut::after{content:"";position:absolute;left:50%;top:50%;width:4px;height:48px;translate:-50% -50%;border-radius:4px;background:linear-gradient(var(--blue),var(--coral));transition:height .15s}
 .gut:hover::after,.gut:focus-visible::after,.gut.drag::after{height:96px}
@@ -178,8 +180,8 @@ textarea.ed::selection{background:var(--sel)}
 .pals{display:flex;gap:0;margin-left:6px}
 .sw{position:relative;display:grid;place-items:center;width:34px;height:40px;cursor:pointer}
 .sw input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer}
-.sw span{width:22px;height:22px;border-radius:50%;background:conic-gradient(var(--a) 0 33.3%,var(--b) 0 66.6%,var(--c) 0);box-shadow:0 0 0 2px var(--panel),0 0 0 3px var(--line)}
-.sw input:checked+span{box-shadow:0 0 0 2px var(--panel),0 0 0 4.5px var(--ink)}
+.sw span{width:22px;height:22px;border-radius:50%;background:conic-gradient(var(--a) 0 33.3%,var(--b) 0 66.6%,var(--c) 0);box-shadow:0 0 0 2px var(--raised),0 0 0 3px var(--ctl)}
+.sw input:checked+span{box-shadow:0 0 0 2px var(--raised),0 0 0 4.5px var(--ink)}
 .sw input:focus-visible+span{outline:3px solid var(--focus);outline-offset:5px}
 .pv-pane .btn{color:var(--ink)}
 .pv-pane .btn:hover{background:var(--hover)}
@@ -187,7 +189,7 @@ textarea.ed::selection{background:var(--sel)}
 .pv-body{position:relative;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);min-height:0}
 .pv-body>:is(.find,.pv-wrap){grid-row:2}
 #pics-t{overflow-wrap:anywhere}
-.pv-wrap{overflow:auto;background:var(--panel);contain:paint}
+.pv-wrap{overflow:auto;background:var(--ground);contain:paint}
 .find{position:absolute;top:10px;right:22px;z-index:10;display:flex;align-items:center;gap:2px;padding:4px 4px 4px 12px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 30px -12px rgb(10 14 40 / .35)}
 .find[hidden]{display:none}
 .find:not([hidden])+.pv-wrap{padding-top:58px}
@@ -205,7 +207,7 @@ textarea.ed::selection{background:var(--sel)}
 .fb .up{rotate:180deg}
 
 /* status bar */
-.status{display:flex;align-items:center;gap:6px 18px;padding:8px max(16px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));border-top:1px solid var(--line);background:var(--bg);color:var(--mute);font-size:13px;white-space:nowrap;overflow-x:auto;scrollbar-width:none}
+.status{display:flex;align-items:center;gap:6px 18px;padding:8px max(16px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));border-top:1px solid var(--line);background:var(--raised);color:var(--mute);font-size:13px;white-space:nowrap;overflow-x:auto;scrollbar-width:none}
 .status>*{flex:none}
 #s-file{color:var(--ink);font-weight:600}
 #s-file::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--coral);margin-right:8px;vertical-align:1px}
@@ -222,7 +224,7 @@ dialog::backdrop{background:rgb(8 12 40 / .5)}
 .row{display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer;line-height:1.35}
 .row input[type=checkbox]{width:20px;height:20px;margin:0;accent-color:var(--blue);flex:none}
 .col{justify-content:space-between;flex-wrap:wrap;cursor:default}
-select,input[type=number]{font-size:16px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--soft)}
+select,input[type=number]{font-size:16px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--ctl);background:var(--soft)}
 input[type=number]{width:110px}
 input[type=range]{accent-color:var(--coral);width:170px;vertical-align:middle}
 .hint{margin:0 0 4px;color:var(--mute);font-size:14px}
@@ -426,7 +428,7 @@ html:not([data-mode=view]) .vw-only,[data-mode=view] :is(.ed-only,.ed-pane,.gut)
       <button type="button" class="btn ib tog" id="b-sync" aria-pressed="true" aria-label="Sync scrolling" title="Sync scrolling"><svg class="i" aria-hidden="true"><use href="#i-sync"/></svg></button>
     </div>
     <div class="pv-body">
-      <div class="note ed-only" id="pics" role="status" hidden><svg class="i" aria-hidden="true"><use href="#i-image"/></svg><span id="pics-t"></span><button type="button" id="pics-b">Choose folder…</button><button type="button" class="nx" id="pics-x" aria-label="Hide this message" title="Hide this message"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+      <div class="note ed-only" id="pics" role="status" hidden><svg class="i" aria-hidden="true"><use href="#i-image"/></svg><span id="pics-t"></span><button type="button" id="pics-b">Choose folder…</button><button type="button" id="pics-c" hidden>Choose folder…</button><button type="button" class="nx" id="pics-x" aria-label="Hide this message" title="Hide this message"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></div>
       <div class="find" id="find" role="search" aria-label="Search the preview" hidden>
         <svg class="i" aria-hidden="true"><use href="#i-search"/></svg>
         <input type="text" id="f-q" placeholder="Search the preview" aria-label="Search the preview" autocomplete="off" spellcheck="false">
@@ -455,7 +457,7 @@ html:not([data-mode=view]) .vw-only,[data-mode=view] :is(.ed-only,.ed-pane,.gut)
 </footer>
 
 <div class="toast" id="toast" role="status"></div>
-<div class="drop" id="drop" hidden>Drop Markdown files to open each in its own tab</div>
+<div class="drop" id="drop" hidden>Drop Markdown files to open each in its own tab, or a folder to show its pictures</div>
 <input type="file" id="file" multiple accept=".md,.markdown,.mdown,.mkd,.txt,text/markdown,text/plain" hidden>
 
 <dialog id="ask" aria-labelledby="ask-t" aria-describedby="ask-p"><div class="ak"><h2 id="ask-t"></h2><p id="ask-p"></p><div class="ak-btns" id="ask-x"></div></div></dialog>
@@ -511,30 +513,31 @@ html:not([data-mode=view]) .vw-only,[data-mode=view] :is(.ed-only,.ed-pane,.gut)
 
 <template id="pvcss"><style>
 :host{
-  --ink:light-dark(#17181f,#e9ebf2);--mute:light-dark(#5d6070,#9ba0b1);--pbg:light-dark(#ffffff,#1a1c24);
+  --ink:light-dark(#17181f,#e4e9ef);--mute:light-dark(#5d6070,#a9b3c0);--ground:light-dark(#ece9e2,#0b0e13);--pbg:light-dark(#ffffff,#212935);
   --sans:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--display:"Space Grotesk",Inter,system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Consolas,monospace;
   --h1:light-dark(#2443ff,#93a5ff);--h2:light-dark(#e0461f,#ff8f70);--h3:light-dark(#08916f,#45e0b6);
   --link:light-dark(#2443ff,#93a5ff);--mk:light-dark(#e0461f,#ff8f70);
-  --qbg:light-dark(#fff5d9,#2a2517);--qbd:light-dark(#ffb21e,#ffcf5c);
-  --cbg:light-dark(#f8f6f1,#121419);--rule:light-dark(#e6e2da,#2d313c);
-  --cin:light-dark(#c2255c,#ff9cc0);--cibg:light-dark(#fdeef3,#2b1c24);
-  --thbg:light-dark(#edf0ff,#1f2546);--zeb:light-dark(#faf9f6,#1e2029);--mark:light-dark(#ffe38f,#6b5600);
-  --s-kw:light-dark(#c2255c,#ff8fb3);--s-str:light-dark(#08805f,#5fe3bd);--s-num:light-dark(#c84a0c,#ffa36b);--s-com:light-dark(#7d8294,#7a8296);
+  --qbg:light-dark(#fff5d9,#40392a);--qbd:light-dark(#ffb21e,#ffcf5c);
+  --cbg:light-dark(#f8f6f1,#10151c);--rule:light-dark(#e6e2da,#4f5d73);--col:light-dark(transparent,#445064);
+  --cin:light-dark(#c2255c,#ffb3cf);--cibg:light-dark(#fdeef3,#46303f);
+  --thbg:light-dark(#edf0ff,#3a4a80);--zeb:light-dark(#f6f4ee,#303b4b);--mark:light-dark(#ffe38f,#6b5600);
+  --s-kw:light-dark(#c2255c,#ff8fb3);--s-str:light-dark(#08805f,#5fe3bd);--s-num:light-dark(#b8430a,#ffa36b);--s-com:light-dark(#6b7083,#8b95a7);
   --s-fn:light-dark(#2443ff,#93a5ff);--s-ty:light-dark(#946200,#ffd166);--s-at:light-dark(#0c6f8a,#6fd6f2);
   display:block;font-size:var(--pv-size,16px);
 }
-:host([data-pal=ocean]){--h1:light-dark(#0b6e99,#6cc7ee);--h2:light-dark(#0d8a7f,#5eead4);--h3:light-dark(#2457d6,#93b4ff);--link:light-dark(#0b6e99,#6cc7ee);--mk:light-dark(#0d8a7f,#5eead4);--qbg:light-dark(#e7f6fa,#12252c);--qbd:light-dark(#1fa2cf,#56c8f0);--thbg:light-dark(#e2f3f7,#143039);--cin:light-dark(#0b6e99,#7fd3f5);--cibg:light-dark(#e6f4fa,#13262e)}
-:host([data-pal=sunset]){--h1:light-dark(#d6336c,#ff8fb3);--h2:light-dark(#d9480f,#ffa36b);--h3:light-dark(#946200,#ffd166);--link:light-dark(#c2255c,#ff8fb3);--mk:light-dark(#d9480f,#ffa36b);--qbg:light-dark(#fff0ea,#2c1f19);--qbd:light-dark(#ff7a45,#ff9d6b);--thbg:light-dark(#ffeef3,#35202a);--cin:light-dark(#b8360b,#ffb38a);--cibg:light-dark(#fff1e8,#2e2018)}
-:host([data-pal=mono]){--h1:var(--ink);--h2:var(--ink);--h3:var(--ink);--link:var(--ink);--mk:var(--mute);--qbg:transparent;--qbd:light-dark(#cfccc4,#3a3e4a);--thbg:light-dark(#f3f2ef,#20232b);--cin:var(--ink);--cibg:light-dark(#f1f0ec,#23262f)}
+:host([data-pal=ocean]){--h1:light-dark(#0b6e99,#6cc7ee);--h2:light-dark(#0d8a7f,#5eead4);--h3:light-dark(#2457d6,#93b4ff);--link:light-dark(#0b6e99,#6cc7ee);--mk:light-dark(#0d8a7f,#5eead4);--qbg:light-dark(#e7f6fa,#1d3f4d);--qbd:light-dark(#1fa2cf,#56c8f0);--thbg:light-dark(#e2f3f7,#1f566a);--cin:light-dark(#0b6e99,#7fd3f5);--cibg:light-dark(#e6f4fa,#1b4152)}
+:host([data-pal=sunset]){--h1:light-dark(#d6336c,#ff8fb3);--h2:light-dark(#d9480f,#ffa36b);--h3:light-dark(#946200,#ffd166);--link:light-dark(#c2255c,#ff8fb3);--mk:light-dark(#d9480f,#ffa36b);--qbg:light-dark(#fff0ea,#48342d);--qbd:light-dark(#ff7a45,#ff9d6b);--thbg:light-dark(#ffeef3,#673548);--cin:light-dark(#b8360b,#ffb38a);--cibg:light-dark(#fff1e8,#4d362b)}
+:host([data-pal=mono]){--h1:var(--ink);--h2:var(--ink);--h3:var(--ink);--link:var(--ink);--mk:var(--mute);--qbg:light-dark(transparent,#2c3542);--qbd:light-dark(#cfccc4,#7f8c9e);--thbg:light-dark(#f3f2ef,#445164);--cin:var(--ink);--cibg:light-dark(#f1f0ec,#3a4556)}
 :host([data-pal=mono]) hr{height:1px;background:var(--rule)}
 :host([data-pal=mono]) h2{border-bottom-color:var(--rule)}
 *{box-sizing:border-box}
-.md{width:80%;margin:0 auto;padding:28px 0 30vh;color:var(--ink);font-family:var(--sans);line-height:1.7;overflow-wrap:break-word}
+/* The document is a sheet on the ground around it; its text is 80% of the pane, the padding comes on top */
+.md{box-sizing:content-box;width:80%;margin:0 auto;padding:36px min(5%,56px) 44px;background:var(--pbg);border:1px solid var(--rule);border-radius:14px;color:var(--ink);font-family:var(--sans);line-height:1.7;overflow-wrap:break-word}
 .md:empty::before{content:"Nothing to preview yet. Start typing, or drop a .md file onto the page.";color:var(--mute)}
 .md>:first-child{margin-top:0}
 h1,h2,h3,h4,h5,h6{font-family:var(--display);font-weight:700;line-height:1.15;margin:1.6em 0 .55em;text-wrap:balance;scroll-margin-top:16px}
 h1{font-size:2.3em;color:var(--h1);letter-spacing:-.015em}
-h2{font-size:1.6em;color:var(--h2);padding-bottom:.3em;border-bottom:2px solid color-mix(in srgb,var(--h2) 22%,transparent)}
+h2{font-size:1.6em;color:var(--h2);padding-bottom:.3em;border-bottom:2px solid light-dark(color-mix(in srgb,var(--h2) 22%,transparent),color-mix(in srgb,var(--h2) 45%,transparent))}
 h3{font-size:1.28em;color:var(--h3)}
 h4{font-size:1.08em}
 h5,h6{font-size:1em;color:var(--mute)}
@@ -567,6 +570,7 @@ pre .copy[data-copied]{border-color:var(--h3);color:var(--h3)}
 .tw{overflow-x:auto;border:1px solid var(--rule);border-radius:12px}
 table{border-collapse:collapse;width:100%;font-size:.95em}
 th,td{padding:.6em .95em;border-bottom:1px solid var(--rule);vertical-align:top}
+th+th,td+td{border-left:1px solid var(--col)}
 th{background:var(--thbg);font-weight:700}
 th:not([align]){text-align:left}
 tbody tr:nth-child(even){background:var(--zeb)}
@@ -818,7 +822,7 @@ function clean(src,on){
 
 /* ---------- preferences ---------- */
 const PALS=['bright','ocean','sunset','mono'];
-const DEF={rules:Object.fromEntries(RULES.map(r=>[r[0],!!r[2]])),wrap:'preserve',width:80,breaks:false,pal:'bright',size:16,edSize:15,view:'split',split:50,splitV:50,sync:true,spell:true,findCase:false};
+const DEF={rules:Object.fromEntries(RULES.map(r=>[r[0],!!r[2]])),wrap:'preserve',width:80,breaks:false,pal:'bright',size:16,edSize:15,view:'split',split:50,splitV:50,sync:true,spell:true,findCase:false,plain:''};
 let P;
 try{const j=JSON.parse(store.get(K.prefs)||'{}');P={...DEF,...j,rules:{...DEF.rules,...(j.rules||{})}}}catch{P=structuredClone(DEF)}
 if(!PALS.includes(P.pal)) P.pal='bright';
@@ -842,7 +846,8 @@ const PCSS=$('#pvcss').content.querySelector('style').textContent;
 const styleEl=document.createElement('style');styleEl.textContent=PCSS;
 const art=document.createElement('article');art.className='md';
 const findCss=document.createElement('style');
-findCss.textContent='::highlight(pv-find){background-color:light-dark(#ffe38f,#6b5600);color:inherit}::highlight(pv-find-cur){background-color:light-dark(#ff9a3d,#e8590c);color:light-dark(#17181f,#ffffff)}[data-chg]{background:light-dark(#fff1e8,#2e2018);box-shadow:-12px 0 0 light-dark(#fff1e8,#2e2018),-16px 0 0 light-dark(#e0461f,#ff8f70)}';
+// The empty ground above and below the sheet. Only here: the exports have their own body.
+findCss.textContent=':host{padding:28px 0 30vh}::highlight(pv-find){background-color:light-dark(#ffe38f,#6b5600);color:inherit}::highlight(pv-find-cur){background-color:light-dark(#ff9a3d,#e8590c);color:light-dark(#17181f,#ffffff)}[data-chg]{background:light-dark(#fff1e8,#4a3324);box-shadow:-12px 0 0 light-dark(#fff1e8,#4a3324),-16px 0 0 light-dark(#e0461f,#ff8f70)}';
 if(VIEW) findCss.textContent+='.md:empty::before{content:"This report is empty."}input[type=checkbox]{cursor:default}';
 root.append(styleEl,findCss,art);
 
@@ -1259,7 +1264,7 @@ function docTitle(){return vDoc.title||art.querySelector('h1')?.textContent.trim
 const PRINT_CSS=`
 :root{color-scheme:light;font-size:11pt;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 @page{margin:16mm}
-.md{width:auto;padding:0;line-height:1.6;orphans:3;widows:3}
+.md{width:auto;padding:0;border:0;border-radius:0;line-height:1.6;orphans:3;widows:3}
 h1,h2,h3,h4,h5,h6{break-after:avoid;break-inside:avoid}
 /* A table moves whole to the next page; only one taller than a page is split, between rows, with its header repeated */
 .tw,pre,blockquote,tr,img{break-inside:avoid}
@@ -1295,8 +1300,7 @@ function exportDoc(print,pic){
 <title>${esc(docTitle())}</title>
 <link rel="stylesheet" href="${esc(fonts)}">
 <style>${css}
-body{margin:0;background:var(--pbg);color:var(--ink)}
-.md{padding-bottom:64px}
+body{margin:0;padding:${print?'0':'28px 0 64px'};background:var(${print?'--pbg':'--ground'});color:var(--ink)}
 ${print?PRINT_CSS:''}</style>
 </head>
 <body>
@@ -1899,7 +1903,7 @@ function fileAction(k){
 // Folders are kept in IndexedDB ('d:' entries) and serve every document inside them.
 const DIRS=!VIEW&&!!window.showDirectoryPicker;
 const picBar=$('#pics'), picBad=new WeakSet(), picCache=new Map();
-const dirLive=new Map(); // handles allowed in this session: a copy read back from IndexedDB may not count as allowed
+const dirLive=new Map(); // folders chosen or allowed in this session: read without asking again, until a read is refused
 let dirs=[], dirsVer=0, dirsP=null;             // folders {id,dir,ok}; ok: the browser lets us read it now
 let picEls=[], picRun=0, picWait=Promise.resolve(), picBusy=null, picT=0, picTab=null, picKind='', picGo=null;
 const relPic=v=>!!v&&!/^(?:[a-z][a-z\d+.-]*:|[\\/]{2}|#)/i.test(v);
@@ -1921,11 +1925,14 @@ function picPath(v,doc){
   }
   return out.length?out:null;
 }
-const canRead=d=>d.queryPermission({mode:'read'}).then(r=>r==='granted',()=>false);
+// Chrome 159 can leave permission calls without an answer, so nothing here waits for one without a limit.
+const within=(p,ms,v)=>Promise.race([p,new Promise(ok=>setTimeout(ok,ms,v))]);
+const canRead=d=>within(d.queryPermission({mode:'read'}).then(r=>r==='granted',()=>false),1500,false);
+const dirNo=new Set(); // folders the browser did not give back when asked: they have to be chosen again
 async function readDirs(){
   let es=[];try{es=(await idb.all()).filter(e=>String(e?.id).startsWith('d:')&&e.dir)}catch{}
   for(const id of dirLive.keys()) if(!es.some(e=>e.id===id)) es.push({id});
-  const now=await Promise.all(es.map(async e=>{const dir=dirLive.get(e.id)||e.dir;return {id:e.id,dir,ok:await canRead(dir)}}));
+  const now=await Promise.all(es.map(async e=>{const dir=dirLive.get(e.id)||e.dir;return {id:e.id,dir,ok:dirLive.has(e.id)||await canRead(dir)}}));
   const sig=l=>l.map(d=>d.id+d.ok).join();
   if(sig(now)!==sig(dirs)){dirs=now;dirsVer++}
 }
@@ -1935,7 +1942,7 @@ const placed=t=>t.places?.h===t.handle&&t.places.v===dirsVer;
 async function findPlaces(t){
   await (dirsP||refreshDirs());
   const h=t.handle, v=dirsVer, list=[];
-  for(const d of dirs){const path=await d.dir.resolve(h).catch(()=>null);if(path)list.push({d,path})}
+  for(const d of dirs){const path=await within(d.dir.resolve(h,t).catch(()=>null),3000,null);if(path)list.push({d,path})}
   list.sort((a,b)=>b.path.length-a.path.length);
   t.places={h,v,list};
 }
@@ -1956,7 +1963,7 @@ function picLoad(p){
         // A copy in memory: a File stops being readable when the file changes on disk.
         c.blob=new Blob([await f.arrayBuffer()],{type:/\.svg$/i.test(name)?'image/svg+xml':f.type});
         c.url=URL.createObjectURL(c.blob);
-      }catch{}finally{c.done=true}
+      }catch(e){if(e?.name==='NotAllowedError'){p.d.ok=false;dirLive.delete(p.d.id);dirNo.add(p.d.id)}}finally{c.done=true}
     })();
   }
   return c.p.then(()=>c);
@@ -2054,42 +2061,137 @@ function picNote(){
   const v=bad.flatMap(picAddrs)[0]||'', name=picName(v), more=n>1?` and ${n-1} more`:'';
   const count=n===1?'A picture in this document can’t be shown':`${n} pictures in this document can’t be shown`;
   let kind, text, btn='', go=null;
-  if(shut){kind='allow';text=`${count} until the browser may read the folder “${shut.d.dir.name}” again.`;btn='Allow';go=()=>allowDir(shut.d)}
+  const out=dir&&(name[0]==='/'||!picPath(v,dir.path));
+  if(plain()&&(!dir||out)){kind='plain';text=`${count}. Drag the folder that holds the document and its pictures onto this page. It is only read, never changed.`;btn='Choose folder…';go=chooseDir}
+  else if(shut&&dirNo.has(shut.d.id)){kind='again';text=`${count}: the browser did not give access to the folder “${shut.d.dir.name}” again. Choose the folder once more.`;btn='Choose folder…';go=chooseDir}
+  else if(shut){kind='allow';text=`${count} until the browser may read the folder “${shut.d.dir.name}” again. If Allow does nothing, choose the folder once more.`;btn='Allow';go=()=>allowDir(shut.d)}
   else if(!dir){kind='choose';text=`${count}: the browser opened only the document, not its folder. Choose the folder that holds both; it is only read, never changed.`;btn='Choose folder…';go=chooseDir}
-  else if(name[0]==='/'||!picPath(v,dir.path)){kind='outside';text=`“${name}”${more} can’t be found from the folder “${dir.d.dir.name}”. Choose a folder that holds the document and its pictures.`;btn='Choose folder…';go=chooseDir}
+  else if(out){kind='outside';text=`“${name}”${more} can’t be found from the folder “${dir.d.dir.name}”. Choose a folder that holds the document and its pictures.`;btn='Choose folder…';go=chooseDir}
   else{kind='missing';text=`“${name}”${more} ${n>1?'were':'was'} not found in the folder “${dir.d.dir.name}”.`}
   if(cur.picOff===kind){picHide();return}
   const b=$('#pics-b');
   if($('#pics-t').textContent!==text) $('#pics-t').textContent=text;
-  picKind=kind;picGo=go;b.hidden=!go;b.textContent=btn;
+  picKind=kind;picGo=go;b.hidden=!go;b.textContent=btn;$('#pics-c').hidden=kind!=='allow';
   if(picBar.hidden){picBar.hidden=false;map=null}
 }
 $('#pics-b').addEventListener('click',()=>picGo?.());
+$('#pics-c').addEventListener('click',chooseDir);
 $('#pics-x').addEventListener('click',()=>{cur.picOff=picKind;picHide()});
+// Pictures that could not be read before may be readable now.
+function picRetry(){for(const [k,c] of picCache) if(c.done&&!c.url) picCache.delete(k)}
 async function allowDir(d){
+  const no=()=>{dirNo.add(d.id);if(cur.picOff!=='allow')cur.picOff='';picNote()};
+  // The browser's question takes the focus. Still here after a second: it did not ask, so offer the folder window instead.
+  const t=setTimeout(()=>{if(document.hasFocus())no()},1000);
   const r=await d.dir.requestPermission({mode:'read'}).catch(()=>'');
-  if(r!=='granted'){toast(`Markdown Studio was not allowed to read the folder ${d.dir.name}`);return}
-  dirLive.set(d.id,d.dir);
+  clearTimeout(t);
+  if(r!=='granted'){toast(`Markdown Studio was not allowed to read the folder ${d.dir.name}`);no();return}
+  dirNo.delete(d.id);dirLive.set(d.id,d.dir);picRetry();
   await refreshDirs();render();
 }
+// Some browsers built on Chromium (Dia, 2026-12) show the folder window but never hand the folder over: the promise stays
+// open, and the next try fails with "already active". There a folder is taken by drag and drop, or from a file input.
+// Remembered per browser version, so an update gets the normal way again.
+const plain=()=>P.plain===navigator.userAgent;
+function goPlain(){
+  P.plain=navigator.userAgent;savePrefs();
+  if(cur.picOff!=='plain') cur.picOff='';
+  picNote();toast('This browser did not hand over the folder. Drag it onto this page instead.');
+}
+// A folder without a handle, for this session only. It answers the few calls that are made on a folder handle.
+// get(path) gives a File; docs() gives the paths of the text documents in it.
+function looseDir(name,get,docs){
+  const known=new WeakMap();let list=null;
+  const at=pre=>({name,getDirectoryHandle:async n=>at([...pre,n]),getFileHandle:async n=>{const p=[...pre,n];await get(p);return {getFile:()=>get(p)}}});
+  return Object.assign(at([]),{loose:true,isSameEntry:async()=>false,
+    // Which of its files is the tab's: same name, and the same date or text. sure: the person says it is in there.
+    async resolve(h,tab,sure){
+      const k=known.get(tab);if(k?.name===h.name) return k.path;
+      const all=(await (list??=docs())).filter(p=>p.at(-1).toLowerCase()===h.name.toLowerCase());
+      let path=null;
+      for(const p of all){const f=await get(p).catch(()=>null);if(f&&tab.mtime&&f.lastModified===tab.mtime){path=p;break}}
+      if(!path) for(const p of all){const d=await get(p).then(readDoc).catch(()=>null);if(d&&(hash(d.text)===tab.savedHash||d.text===tab.el.value)){path=p;break}}
+      if(!path&&sure&&all.length===1) path=all[0];
+      if(path) known.set(tab,{name:h.name,path});
+      return path;
+    }});
+}
+const DOC_EXT=/\.(md|markdown|mdown|mkd|txt)$/i;
+function droppedDir(top){
+  const get=p=>new Promise((ok,no)=>top.getFile(p.join('/'),{},e=>e.file(ok,no),no));
+  const docs=async()=>{
+    const out=[];let n=0, level=[[top,[]]];
+    while(level.length&&n<50000){
+      const next=[];
+      for(const [d,pre] of level){
+        const rd=d.createReader();
+        for(;;){
+          const es=await new Promise(ok=>rd.readEntries(ok,()=>ok([])));if(!es.length) break;
+          n+=es.length;
+          for(const e of es){
+            if(e.isDirectory){if(e.name!=='node_modules'&&e.name[0]!=='.')next.push([e,[...pre,e.name]])}
+            else if(DOC_EXT.test(e.name)) out.push([...pre,e.name]);
+          }
+        }
+      }
+      level=next;
+    }
+    return out;
+  };
+  return looseDir(top.name,get,docs);
+}
+function pickedDir(files){
+  const path=f=>f.webkitRelativePath.split('/').slice(1), key=p=>p.join('/').toLowerCase();
+  const m=new Map(files.map(f=>[key(path(f)),f]));
+  return looseDir(files[0].webkitRelativePath.split('/')[0],async p=>{const f=m.get(key(p));if(!f)throw new DOMException('Not found','NotFoundError');return f},
+    async()=>files.filter(f=>DOC_EXT.test(f.name)).map(path));
+}
+async function useLoose(dir){
+  const tab=cur;
+  if(!tab.handle){toast(`Save “${tab.name}” to a file first, then drop the folder again`);return}
+  const slow=setTimeout(()=>toast(`Looking through the folder ${dir.name}…`),600);
+  const at=await dir.resolve(tab.handle,tab,true).catch(()=>null);
+  clearTimeout(slow);
+  if(!at){toast(`“${tab.name}” was not found in the folder “${dir.name}”. Use the folder that holds the document, or one above it.`);return}
+  for(const [id,d] of dirLive) if(d.loose&&d.name===dir.name) dirLive.delete(id);
+  dirLive.set('m:'+newId(),dir);
+  tab.picOff='';picRetry();
+  await refreshDirs();render();
+  toast(`Showing pictures from the folder ${dir.name}`);
+}
+function pickPlain(){
+  const i=document.createElement('input');i.type='file';i.webkitdirectory=true;
+  i.addEventListener('change',()=>{const f=[...i.files];if(f.length)useLoose(pickedDir(f))});
+  i.click();
+}
 async function chooseDir(){
-  const tab=cur;let dir;
+  if(plain()) return pickPlain();
+  const tab=cur;let dir, open=true;
+  // Back in the page for three seconds without an answer: the folder is not coming.
+  const back=()=>setTimeout(()=>{if(open&&document.hasFocus())goPlain()},3000);
+  addEventListener('focus',back);
   try{dir=await showDirectoryPicker({mode:'read',startIn:tab.handle})}
-  catch(e){if(e?.name!=='AbortError')toast('Could not open the folder: '+(e?.message||e));return}
-  if(!await dir.resolve(tab.handle).catch(()=>null)){
+  catch(e){
+    if(/already active/i.test(e?.message)) goPlain();
+    else if(e?.name!=='AbortError') toast('Could not open the folder: '+(e?.message||e));
+    return;
+  }finally{open=false;removeEventListener('focus',back)}
+  if(P.plain){P.plain='';savePrefs()}
+  const at=await within(dir.resolve(tab.handle).catch(()=>null),5000,0);
+  if(at===0){toast('The browser did not answer about that folder. Restart the browser, then choose it again.');return}
+  if(!at){
     const r=await ask({title:'The document is not in that folder',text:`“${tab.name}” is not inside “${dir.name}”. Choose the folder that holds the document, or a folder above it.`,
       buttons:[['again','Choose again…','primary'],['cancel','Cancel']]});
     if(r==='again'&&tab===cur) return chooseDir();
     return;
   }
   await (dirsP||refreshDirs());
-  let id='';for(const d of dirs) if(await d.dir.isSameEntry(dir).catch(()=>false)) id=d.id;
+  let id='';for(const d of dirs) if(await within(d.dir.isSameEntry(dir).catch(()=>false),2000,false)) id=d.id;
   const e={id:id||'d:'+newId(),dir,at:Date.now()};
-  dirLive.set(e.id,dir);
+  dirLive.set(e.id,dir);dirNo.delete(e.id);
   await idb.put(e.id,e).catch(()=>{});
   tab.picOff='';
-  // Files looked for before the folder was chosen again may be there now.
-  for(const [k,c] of picCache) if(c.done&&!c.url) picCache.delete(k);
+  picRetry();
   await refreshDirs();render();
 }
 
@@ -2369,7 +2471,18 @@ addEventListener('drop',e=>{
   e.preventDefault();dragN=0;drop.hidden=true;
   if(VIEW) return;
   // File handles must be requested during the drop event; they let Save write back to the dropped file.
-  const items=[...e.dataTransfer.items].filter(i=>i.kind==='file');
+  let items=[...e.dataTransfer.items].filter(i=>i.kind==='file');
+  if(DIRS){
+    const folder=i=>{const x=i.webkitGetAsEntry?.();return x?.isDirectory?x:null}, fs=items.map(folder);
+    const f=fs.find(Boolean);
+    if(f&&fs.every(Boolean)){
+      if(location.protocol!=='file:') return void useLoose(droppedDir(f));
+      // A page opened from disk may not read entries; there the folder's handle does.
+      within(items[fs.indexOf(f)].getAsFileSystemHandle().catch(()=>null),3000,null).then(h=>h?useLoose(h):toast('This browser did not hand over the folder '+f.name));
+      return;
+    }
+    items=items.filter((i,k)=>!fs[k]);
+  }
   const files=items.map(i=>i.getAsFile());
   const hs=items.map(i=>i.getAsFileSystemHandle?i.getAsFileSystemHandle().catch(()=>null):null);
   Promise.all(hs).then(h=>openEntries(files.map((file,k)=>({file,handle:h[k]?.kind==='file'?h[k]:null}))));
